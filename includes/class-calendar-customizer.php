@@ -51,6 +51,8 @@ class LC_Event_Calendar_Customizer {
 			'hover_color'     => '#1D4ED8',
 			'accent_color'    => '#F97316',
 			'today_tint'      => 'rgba(249, 115, 22, 0.08)',
+			'date_start_color' => '#6B7280',
+			'date_end_color'   => '#374151',
 			'show_image'      => true,
 			'show_hover_date' => true,
 			'excerpt_lines'   => 3,
@@ -77,7 +79,7 @@ class LC_Event_Calendar_Customizer {
 		$defaults = self::defaults();
 		$settings = array();
 
-		foreach ( array( 'text_color', 'light_bg', 'border_color', 'hover_color', 'accent_color' ) as $key ) {
+		foreach ( array( 'text_color', 'light_bg', 'border_color', 'hover_color', 'accent_color', 'date_start_color', 'date_end_color' ) as $key ) {
 			$settings[ $key ] = self::sanitize_color_value( $data[ $key ] ?? $defaults[ $key ], $defaults[ $key ] );
 		}
 

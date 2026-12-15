@@ -48,6 +48,11 @@ require_once LC_EVENT_CALENDAR_PATH . 'includes/class-tickets.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-mailer.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-tickets-admin.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-tickets-frontend.php';
+require_once LC_EVENT_CALENDAR_PATH . 'includes/class-integrations.php';
+require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-status.php';
+require_once LC_EVENT_CALENDAR_PATH . 'includes/class-elementor-order.php';
+require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-date-shortcodes.php';
+require_once LC_EVENT_CALENDAR_PATH . 'includes/class-acf-import.php';
 
 /**
  * Main plugin bootstrap. Kept as a single class with static methods so
@@ -72,6 +77,10 @@ final class LC_Event_Calendar {
 		LC_Event_Calendar_Mailer::init();
 		LC_Event_Calendar_Tickets_Admin::init();
 		LC_Event_Calendar_Tickets_Frontend::init();
+		LC_Event_Calendar_Integrations::init();
+		LC_Event_Calendar_Event_Status::init();
+		LC_Event_Calendar_Elementor_Order::init();
+		LC_Event_Calendar_Event_Date_Shortcodes::init();
 	}
 
 	/**
@@ -91,6 +100,7 @@ final class LC_Event_Calendar {
 	}
 
 	public static function deactivate() {
+		LC_Event_Calendar_Event_Status::deactivate();
 		flush_rewrite_rules();
 	}
 }

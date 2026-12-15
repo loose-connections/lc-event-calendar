@@ -194,6 +194,19 @@ class LC_Event_Calendar_REST {
 	}
 
 	/**
+	 * Where clicking this post on the calendar goes. Its own page by
+	 * default; a site can send every post of a type somewhere else (e.g. a
+	 * shared Workshops listing page) from Settings > Integrations, or in
+	 * code with the 'lc_event_calendar_event_url' filter.
+	 */
+	private static function calendar_url( $post, $post_type ) {
+		$permalink = get_permalink( $post );
+		$url       = apply_filters( 'lc_event_calendar_event_url', $permalink, $post->ID, $post_type );
+
+		return is_string( $url ) && '' !== $url ? $url : $permalink;
+	}
+
+	/**
 	 * One-time post: a single start/end date pair, same as the old
 	 * "Event" post type behaved.
 	 */
@@ -211,7 +224,7 @@ class LC_Event_Calendar_REST {
 			'title'       => self::clean_text( get_the_title( $post ) ),
 			'start'       => str_replace( ' ', 'T', $start_raw ),
 			'end'         => $end_raw ? str_replace( ' ', 'T', $end_raw ) : null,
-			'url'         => get_permalink( $post ),
+			'url'         => self::calendar_url( $post, $post_type ),
 			'editUrl'     => self::edit_url( $post->ID ),
 			'type'        => $post_type,
 			'color'       => $color,
@@ -225,7 +238,7 @@ class LC_Event_Calendar_REST {
 	 */
 	private static function add_recurring_post_events( array &$events, $post, $post_type, $color ) {
 		$title       = self::clean_text( get_the_title( $post ) );
-		$url         = get_permalink( $post );
+		$url         = self::calendar_url( $post, $post_type );
 		$edit_url    = self::edit_url( $post->ID );
 		$schedule    = get_post_meta( $post->ID, 'lc_schedule_type', true );
 		$description = self::clean_text( get_post_meta( $post->ID, 'lc_workshop_short_description', true ) );

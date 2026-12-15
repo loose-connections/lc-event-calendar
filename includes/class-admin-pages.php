@@ -35,6 +35,8 @@ class LC_Event_Calendar_Admin_Pages {
 	const EMAIL_NONCE = 'lc_event_calendar_email_save';
 	const EMAIL_TEMPLATE_NONCE = 'lc_event_calendar_email_template_save';
 	const TEST_EMAIL_NONCE = 'lc_event_calendar_test_email';
+	const INTEGRATIONS_NONCE = 'lc_event_calendar_integrations_save';
+	const ACF_IMPORT_NONCE = 'lc_event_calendar_acf_import';
 
 	private static $preview_hook = '';
 
@@ -114,6 +116,14 @@ class LC_Event_Calendar_Admin_Pages {
 			self::handle_email_template_post();
 		}
 
+		if ( isset( $_POST['lc_event_calendar_integrations_submit'] ) ) {
+			self::handle_integrations_post();
+		}
+
+		if ( isset( $_POST['lc_event_calendar_acf_import_submit'] ) ) {
+			self::handle_acf_import_post();
+		}
+
 		if ( isset( $_GET['lc_send_test_email'] ) ) {
 			self::handle_test_email();
 		}
@@ -170,6 +180,8 @@ class LC_Event_Calendar_Admin_Pages {
 				'border_color'       => wp_unslash( $_POST['border_color'] ?? '' ),
 				'hover_color'        => wp_unslash( $_POST['hover_color'] ?? '' ),
 				'accent_color'       => wp_unslash( $_POST['accent_color'] ?? '' ),
+				'date_start_color'   => wp_unslash( $_POST['date_start_color'] ?? '' ),
+				'date_end_color'     => wp_unslash( $_POST['date_end_color'] ?? '' ),
 				'today_tint_color'   => wp_unslash( $_POST['today_tint_color'] ?? '' ),
 				'today_tint_opacity' => wp_unslash( $_POST['today_tint_opacity'] ?? 8 ),
 				'show_image'         => ! empty( $_POST['show_image'] ),
@@ -325,6 +337,66 @@ class LC_Event_Calendar_Admin_Pages {
 	}
 
 	/** Settings > Email's "Send Test Email" button - sends to the current user's own account email. */
+	/**
+	 * Saves Settings > Integrations, then re-tags every event straight away
+	 * if "Upcoming" tagging is on, so switching it on (or pointing it at a
+	 * different taxonomy) takes effect site-wide immediately rather than
+	 * one post at a time as they're next edited.
+	 */
+	private static function handle_integrations_post() {
+		check_admin_referer( self::INTEGRATIONS_NONCE, self::INTEGRATIONS_NONCE . '_nonce' );
+
+		LC_Event_Calendar_Integrations::save_settings(
+			array(
+				'query_ids'             => wp_unslash( $_POST['lc_int_query_ids'] ?? '' ),
+				'event_status_mode'     => wp_unslash( $_POST['lc_int_event_status_mode'] ?? '' ),
+				'event_status_taxonomy' => wp_unslash( $_POST['lc_int_event_status_taxonomy'] ?? '' ),
+				'event_status_term'     => wp_unslash( $_POST['lc_int_event_status_term'] ?? '' ),
+				'calendar_urls'         => (array) wp_unslash( $_POST['lc_int_calendar_urls'] ?? array() ),
+			)
+		);
+
+		// The taxonomy was registered (or not) on 'init' under the previous
+		// settings; register it now under the new ones before resyncing.
+		LC_Event_Calendar_Event_Status::maybe_register_taxonomy();
+		LC_Event_Calendar_Event_Status::maybe_schedule_cron();
+		LC_Event_Calendar_Event_Status::resync_all();
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'lc_notice' => 'integrations_saved',
+					'lc_tab'    => 'integrations',
+				),
+				admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' )
+			)
+		);
+		exit;
+	}
+
+	private static function handle_acf_import_post() {
+		check_admin_referer( self::ACF_IMPORT_NONCE, self::ACF_IMPORT_NONCE . '_nonce' );
+
+		$post_types = array_map( 'sanitize_key', (array) wp_unslash( $_POST['lc_import_post_types'] ?? array() ) );
+		$result     = LC_Event_Calendar_ACF_Import::run( $post_types, ! empty( $_POST['lc_import_overwrite'] ) );
+
+		LC_Event_Calendar_Event_Status::resync_all();
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'lc_notice'   => 'acf_imported',
+					'lc_tab'      => 'integrations',
+					'lc_imported' => $result['imported'],
+					'lc_skipped'  => $result['skipped_existing'],
+					'lc_empty'    => $result['skipped_empty'],
+				),
+				admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' )
+			)
+		);
+		exit;
+	}
+
 	private static function handle_test_email() {
 		check_admin_referer( self::TEST_EMAIL_NONCE );
 
@@ -344,6 +416,22 @@ class LC_Event_Calendar_Admin_Pages {
 
 		$notice = sanitize_text_field( wp_unslash( $_GET['lc_notice'] ) );
 
+		if ( 'acf_imported' === $notice ) {
+			printf(
+				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: 1: posts imported, 2: posts skipped as already set up, 3: posts with no ACF dates */
+						__( 'ACF import finished: %1$d imported, %2$d skipped (already set up in this plugin), %3$d skipped (no ACF dates found).', 'lc-event-calendar' ),
+						absint( $_GET['lc_imported'] ?? 0 ),
+						absint( $_GET['lc_skipped'] ?? 0 ),
+						absint( $_GET['lc_empty'] ?? 0 )
+					)
+				)
+			);
+			return;
+		}
+
 		$messages = array(
 			'created'          => array( 'success', __( 'Event type created.', 'lc-event-calendar' ) ),
 			'updated'          => array( 'success', __( 'Event type updated.', 'lc-event-calendar' ) ),
@@ -353,6 +441,7 @@ class LC_Event_Calendar_Admin_Pages {
 			'payment_saved'       => array( 'success', __( 'Payment settings saved.', 'lc-event-calendar' ) ),
 			'email_saved'         => array( 'success', __( 'Email settings saved.', 'lc-event-calendar' ) ),
 			'email_template_saved' => array( 'success', __( 'Email template saved.', 'lc-event-calendar' ) ),
+			'integrations_saved'  => array( 'success', __( 'Integration settings saved.', 'lc-event-calendar' ) ),
 			'test_email_sent'     => array( 'success', __( 'Test email sent - check the inbox for your account.', 'lc-event-calendar' ) ),
 			'error_test_email_failed' => array( 'error', __( 'The test email could not be sent - double check your SMTP details.', 'lc-event-calendar' ) ),
 			'error_lc_event_calendar_missing_name'   => array( 'error', __( 'Please enter a display name for the event type.', 'lc-event-calendar' ) ),
@@ -614,6 +703,16 @@ class LC_Event_Calendar_Admin_Pages {
 								<p class="description"><?php esc_html_e( 'Pick a colour, then use the slider for how strong the wash on today\'s date should be.', 'lc-event-calendar' ); ?></p>
 							</td>
 						</tr>
+						<tr>
+							<th scope="row"><label for="date_start_color"><?php esc_html_e( 'Start date shortcode', 'lc-event-calendar' ); ?></label></th>
+							<td><input type="color" id="date_start_color" name="date_start_color" value="<?php echo esc_attr( $settings['date_start_color'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Text colour for [lc_event_start_date] on an event\'s own page.', 'lc-event-calendar' ); ?></p></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="date_end_color"><?php esc_html_e( 'End date shortcode', 'lc-event-calendar' ); ?></label></th>
+							<td><input type="color" id="date_end_color" name="date_end_color" value="<?php echo esc_attr( $settings['date_end_color'] ); ?>" />
+							<p class="description"><?php esc_html_e( 'Text colour for [lc_event_end_date] on an event\'s own page.', 'lc-event-calendar' ); ?></p></td>
+						</tr>
 					</table>
 				</div>
 
@@ -839,6 +938,7 @@ class LC_Event_Calendar_Admin_Pages {
 			'booking_form'    => __( 'Booking Form', 'lc-event-calendar' ),
 			'payment'         => __( 'Payment', 'lc-event-calendar' ),
 			'email'           => __( 'Email', 'lc-event-calendar' ),
+			'integrations'    => __( 'Integrations', 'lc-event-calendar' ),
 		);
 		?>
 		<div class="wrap">
@@ -862,6 +962,9 @@ class LC_Event_Calendar_Admin_Pages {
 			</div>
 			<div class="lc-customizer-panel" data-lc-panel="email">
 				<?php self::render_settings_email_tab(); ?>
+			</div>
+			<div class="lc-customizer-panel" data-lc-panel="integrations">
+				<?php self::render_settings_integrations_tab(); ?>
 			</div>
 		</div>
 		<style>
@@ -890,7 +993,9 @@ class LC_Event_Calendar_Admin_Pages {
 			});
 
 			if (tabs.length) {
-				activate(tabs[0].getAttribute('data-lc-tab'));
+				var requested = <?php echo wp_json_encode( isset( $_GET['lc_tab'] ) ? sanitize_key( wp_unslash( $_GET['lc_tab'] ) ) : '' ); ?>;
+				var match = requested ? document.querySelector('.lc-customizer-tabs [data-lc-tab="' + requested + '"]') : null;
+				activate(match ? requested : tabs[0].getAttribute('data-lc-tab'));
 			}
 		})();
 		</script>
@@ -1341,6 +1446,141 @@ class LC_Event_Calendar_Admin_Pages {
 			</table>
 			<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Save Payment Settings', 'lc-event-calendar' ); ?></button></p>
 		</form>
+		<?php
+	}
+
+	/**
+	 * Settings > Integrations: hooks this plugin into a site's own theme /
+	 * page-builder setup with no code snippet. Brought in for Sunshine
+	 * International Arts' move off its old snippets-based build; every
+	 * option is blank/off by default, so nothing changes on a site until
+	 * someone fills it in. Two separate forms: the settings themselves
+	 * (LC_Event_Calendar_Integrations) and the one-off ACF import
+	 * (LC_Event_Calendar_ACF_Import), which has nothing to store.
+	 */
+	private static function render_settings_integrations_tab() {
+		$settings = LC_Event_Calendar_Integrations::get_settings();
+		$types    = LC_Event_Calendar_Event_Types::get_types();
+		$status   = LC_Event_Calendar_Event_Status::settings();
+		$mode     = $settings['event_status_mode'];
+		?>
+		<form method="post">
+			<?php wp_nonce_field( self::INTEGRATIONS_NONCE, self::INTEGRATIONS_NONCE . '_nonce' ); ?>
+
+			<h2><?php esc_html_e( 'Elementor date ordering', 'lc-event-calendar' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Elementor\'s own "Date" order on a Loop Grid or Loop Carousel only ever means the publish date. List a Query ID here to sort that widget by each event\'s real start date instead, earliest first. Recurring events have no single start date, so they stay in the list but sort after the dated ones.', 'lc-event-calendar' ); ?></p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="lc_int_query_ids"><?php esc_html_e( 'Query ID(s)', 'lc-event-calendar' ); ?></label></th>
+					<td>
+						<textarea id="lc_int_query_ids" name="lc_int_query_ids" rows="3" class="regular-text" placeholder="start-date-order"><?php echo esc_textarea( $settings['query_ids'] ); ?></textarea>
+						<p class="description"><?php esc_html_e( 'One per line, or comma-separated. Then in Elementor, edit the widget, open its Query section and type the same text into Query ID (not the CSS ID field under Advanced, and without a "#").', 'lc-event-calendar' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( '"Upcoming" tag', 'lc-event-calendar' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Automatically tags every event with an "upcoming" term while it still has a date to come, and removes the tag once it has passed. Use it to filter a Loop Grid or Carousel to upcoming or past events. Re-checked when an event is saved, once a day, and for the whole site whenever these settings are saved.', 'lc-event-calendar' ); ?></p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Tagging', 'lc-event-calendar' ); ?></th>
+					<td>
+						<p><label><input type="radio" class="lc-int-status-mode" name="lc_int_event_status_mode" value="off" <?php checked( $mode, 'off' ); ?> /> <?php esc_html_e( 'Off (default)', 'lc-event-calendar' ); ?></label></p>
+						<p><label><input type="radio" class="lc-int-status-mode" name="lc_int_event_status_mode" value="own" <?php checked( $mode, 'own' ); ?> /> <?php esc_html_e( 'On, using this plugin\'s own "Event Status" taxonomy', 'lc-event-calendar' ); ?></label></p>
+						<p><label><input type="radio" class="lc-int-status-mode" name="lc_int_event_status_mode" value="existing" <?php checked( $mode, 'existing' ); ?> /> <?php esc_html_e( 'On, using a taxonomy and term that already exist on this site', 'lc-event-calendar' ); ?></label></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="lc_int_event_status_taxonomy"><?php esc_html_e( 'Existing taxonomy slug', 'lc-event-calendar' ); ?></label></th>
+					<td><input type="text" id="lc_int_event_status_taxonomy" class="lc-int-existing-field" name="lc_int_event_status_taxonomy" value="<?php echo esc_attr( $settings['event_status_taxonomy'] ); ?>" placeholder="event-status" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="lc_int_event_status_term"><?php esc_html_e( 'Existing term slug', 'lc-event-calendar' ); ?></label></th>
+					<td><input type="text" id="lc_int_event_status_term" class="lc-int-existing-field" name="lc_int_event_status_term" value="<?php echo esc_attr( $settings['event_status_term'] ); ?>" placeholder="upcoming" /></td>
+				</tr>
+				<?php if ( $status['enabled'] ) : ?>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Currently tagging with', 'lc-event-calendar' ); ?></th>
+						<td>
+							<code><?php echo esc_html( $status['taxonomy'] ); ?></code> / <code><?php echo esc_html( $status['term'] ); ?></code>
+							<?php if ( ! taxonomy_exists( $status['taxonomy'] ) ) : ?>
+								<p class="description" style="color:#b32d2e;"><?php esc_html_e( 'This taxonomy is not registered on this site, so nothing is being tagged. Check the slug.', 'lc-event-calendar' ); ?></p>
+							<?php endif; ?>
+						</td>
+					</tr>
+				<?php endif; ?>
+			</table>
+
+			<h2><?php esc_html_e( 'Calendar links', 'lc-event-calendar' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Clicking an entry on the calendar opens that event\'s own page. To send every entry of one event type somewhere else instead, such as a shared Workshops page, enter that address here. Leave blank to keep each event\'s own page.', 'lc-event-calendar' ); ?></p>
+			<table class="form-table" role="presentation">
+				<?php if ( empty( $types ) ) : ?>
+					<tr><td><?php esc_html_e( 'Create an event type first.', 'lc-event-calendar' ); ?></td></tr>
+				<?php endif; ?>
+				<?php foreach ( $types as $post_type => $type ) : ?>
+					<tr>
+						<th scope="row"><label for="lc_int_calendar_url_<?php echo esc_attr( $post_type ); ?>"><?php echo esc_html( $type['label'] ?? $post_type ); ?></label></th>
+						<td><input type="url" class="regular-text" id="lc_int_calendar_url_<?php echo esc_attr( $post_type ); ?>" name="lc_int_calendar_urls[<?php echo esc_attr( $post_type ); ?>]" value="<?php echo esc_attr( $settings['calendar_urls'][ $post_type ] ?? '' ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" /></td>
+					</tr>
+				<?php endforeach; ?>
+			</table>
+
+			<p class="submit"><button type="submit" name="lc_event_calendar_integrations_submit" value="1" class="button button-primary"><?php esc_html_e( 'Save Integration Settings', 'lc-event-calendar' ); ?></button></p>
+		</form>
+
+		<hr />
+
+		<h2><?php esc_html_e( 'Import from ACF fields', 'lc-event-calendar' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'For a site moving onto this plugin from an older Advanced Custom Fields build of the same calendar. Copies each post\'s ACF dates, schedule and short description into this plugin\'s own fields. The ACF data itself is left untouched, so this is safe to run while the old setup is still live, and safe to run again.', 'lc-event-calendar' ); ?></p>
+		<?php if ( empty( $types ) ) : ?>
+			<p><?php esc_html_e( 'Create an event type whose slug matches the old post type (for example "event" or "workshop") first, then come back here.', 'lc-event-calendar' ); ?></p>
+		<?php else : ?>
+			<?php $summary = LC_Event_Calendar_ACF_Import::summary( array_keys( $types ) ); ?>
+			<form method="post">
+				<?php wp_nonce_field( self::ACF_IMPORT_NONCE, self::ACF_IMPORT_NONCE . '_nonce' ); ?>
+				<table class="widefat striped" style="max-width:720px;">
+					<thead>
+						<tr>
+							<th style="width:2em;"></th>
+							<th><?php esc_html_e( 'Event type', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'Posts', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'With ACF dates', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'Already set up here', 'lc-event-calendar' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $types as $post_type => $type ) : ?>
+							<?php $row = $summary[ $post_type ]; ?>
+							<tr>
+								<td><input type="checkbox" name="lc_import_post_types[]" value="<?php echo esc_attr( $post_type ); ?>" <?php checked( $row['with_acf'] > 0 ); ?> /></td>
+								<td><?php echo esc_html( $type['label'] ?? $post_type ); ?> <code><?php echo esc_html( $post_type ); ?></code></td>
+								<td><?php echo esc_html( $row['total'] ); ?></td>
+								<td><?php echo esc_html( $row['with_acf'] ); ?></td>
+								<td><?php echo esc_html( $row['has_lc'] ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+				<p><label><input type="checkbox" name="lc_import_overwrite" value="1" /> <?php esc_html_e( 'Also overwrite posts already set up in this plugin (replaces any dates edited here since the last import)', 'lc-event-calendar' ); ?></label></p>
+				<p class="submit"><button type="submit" name="lc_event_calendar_acf_import_submit" value="1" class="button"><?php esc_html_e( 'Import from ACF', 'lc-event-calendar' ); ?></button></p>
+			</form>
+		<?php endif; ?>
+
+		<script>
+		(function () {
+			var radios = document.querySelectorAll('.lc-int-status-mode');
+			var fields = document.querySelectorAll('.lc-int-existing-field');
+
+			function sync() {
+				var checked = document.querySelector('.lc-int-status-mode:checked');
+				var existing = checked && 'existing' === checked.value;
+				fields.forEach(function (field) { field.readOnly = ! existing; });
+			}
+
+			radios.forEach(function (radio) { radio.addEventListener('change', sync); });
+			sync();
+		})();
+		</script>
 		<?php
 	}
 

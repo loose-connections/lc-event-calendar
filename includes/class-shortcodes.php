@@ -212,6 +212,8 @@ class LC_Event_Calendar_Shortcodes {
 					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Just the single next upcoming date.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_dates]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'A full boxed list of upcoming dates.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_events]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'Identical to lc_upcoming_dates - a separate tag name so it can be used independently.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_event_start_date]</code></td><td><code>post_id</code>, <code>format</code> (default <code>j F Y</code>)</td><td><?php esc_html_e( 'Just the start date, no time, e.g. "1 JUNE 2027". On a recurring event, its next upcoming date. Colour set in Calendar Customizer > Colours.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_event_end_date]</code></td><td><code>post_id</code>, <code>format</code> (default <code>j F Y</code>)</td><td><?php esc_html_e( 'Just the end date of a one-time event, no time. Outputs nothing for recurring events.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_calendar_variables]</code></td><td>&#8212;</td><td><?php esc_html_e( 'This reference table.', 'lc-event-calendar' ); ?></td></tr>
 				</tbody>
 			</table>
@@ -279,6 +281,7 @@ class LC_Event_Calendar_Shortcodes {
 					<tr><td><code>lc_event_organizer_image</code></td><td><?php esc_html_e( 'Every post, Organizer tab', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Attachment ID, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_location_type</code></td><td><?php esc_html_e( 'Every post, Location tab', 'lc-event-calendar' ); ?></td><td><code>online</code> | <code>physical</code></td></tr>
 					<tr><td><code>lc_event_location_meeting_link</code></td><td><?php esc_html_e( 'Location tab, when Online', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'URL, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>_lc_event_calendar_imported_from_acf</code></td><td><?php esc_html_e( 'Posts brought in by Settings > Integrations > Import from ACF', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Date/time of the last import, for reference only', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_location_address</code> / <code>_venue</code> / <code>_venue_website</code></td><td><?php esc_html_e( 'Location tab, when Physical', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Address (optional), venue name, venue website', 'lc-event-calendar' ); ?></td></tr>
 				</tbody>
 			</table>

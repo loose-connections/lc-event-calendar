@@ -45,7 +45,7 @@ Activating the plugin adds an **LC Calendar** menu in wp-admin. **Event Types** 
 - **Calendar Customizer** - organised into tabs: **Colours** (text, backgrounds, borders, button hover, today's-date accent), **Hover Tooltip** (show/hide the featured image, show/hide the date and time, how many lines the description is clamped to), **Sizes** (small/medium/large font-size preset for the calendar), and **Date & Time** (date style and 12/24-hour time style, used across the calendar and the date shortcodes).
 - **View Calendar** - a live preview of the `[lc_calendar]` shortcode using the current event types and settings, without needing to visit the front end.
 - **Reference** - every shortcode and its attributes, your current event types, the CSS custom properties a theme can hook into, and the post meta keys this plugin uses. The same content is available on the front end via `[lc_calendar_variables]`.
-- **Settings** (since 2.2.5, formerly "Updates") - tabbed, with **Updates** as the first and currently only tab: the installed version, when it last checked GitHub, and a "Check for updates now" button (see Auto-updates below). More settings can be added here as further tabs later.
+- **Settings** (since 2.2.5, formerly "Updates") - tabbed: **Updates** (installed version, latest GitHub release, "Check for updates now", see Auto-updates below), **Booking Form**, **Payment**, **Email**, and **Integrations** (see "Site integrations" below).
 
 The calendar itself also shows a colour-coded legend of your event types underneath it, and clicking an event shows a small popup to choose between viewing its page or (if you're allowed to edit it) editing it.
 
@@ -178,6 +178,33 @@ add_filter( 'lc_event_calendar_github_token', function () {
 } );
 ```
 
+## Site integrations (Settings > Integrations)
+
+Added for Sunshine International Arts (S.i.A.), whose old snippets-based "What's On" build this plugin replaces, but every option is generic, blank or off by default, and changes nothing on a site until someone fills it in. Everything here can also be done in code with a filter; a value saved on the page is applied through the same filter at priority 5, so a developer's own filter at the default priority 10 still runs afterwards and has the final say.
+
+- **Elementor date ordering.** Elementor's "Date" order on a Loop Grid/Carousel only ever means the publish date. List a Query ID (one per line or comma-separated, e.g. `start-date-order`), then type the same text into that widget's Query > Query ID field (not the CSS ID field under Advanced). The widget is then sorted by `lc_event_start_date`, earliest first. Recurring posts have no single start date; they stay in the widget and sort after the dated ones rather than disappearing. A leading `#` is stripped automatically. Filter: `lc_event_calendar_order_query_ids` (array of IDs).
+- **"Upcoming" tag.** Off by default. When on, every post of every event type carries an "upcoming" term while it still has a date to come: a one-time post until the end of its end date (or start date if it has no end date), a recurring post while it has any future session. Use it to filter a Loop Grid/Carousel to upcoming or past events. Either let the plugin register its own taxonomy (`lc_event_status`, term `upcoming`, attached to every event type), or point it at a taxonomy and term the site already has (S.i.A.: `event-status` / `upcoming`), in which case nothing new is registered. Re-checked on every save, by a daily cron, and for the whole site whenever these settings are saved or an ACF import runs. Filter: `lc_event_calendar_event_status` (array with `enabled`, `register`, `taxonomy`, `term`).
+- **Calendar links.** Clicking a calendar entry opens that post's own page. A URL entered against an event type sends every entry of that type there instead (e.g. all Workshops to one shared Workshops page). Filter: `lc_event_calendar_event_url` (`$url, $post_id, $post_type`).
+- **Import from ACF fields.** A one-off, non-destructive copy for a site moving onto this plugin from an older Advanced Custom Fields build of the same calendar. See "Moving a site over from the ACF snippets build" below.
+
+### Moving a site over from the ACF snippets build
+
+Since 2.0.0 this plugin keeps every date in its own `lc_*` post meta and edits it through its own tabbed edit screen, so an older ACF build's data is copied across once rather than read in place (ACF stores repeaters and checkboxes in different shapes, and the edit screen saves in the plugin's own format).
+
+1. If the old `event` / `workshop` post types are registered by ACF (ACF > Post Types), a theme or another plugin, switch that registration off first. Event Types refuses a slug another plugin already uses. Removing an ACF post type definition does not delete its posts.
+2. Under **LC Calendar > Event Types**, create one event type per old post type with exactly the same slug (`event`, `workshop`). The existing posts appear under it straight away.
+3. Under **Settings > Integrations > Import from ACF fields**, tick the types and click **Import from ACF**. Each post's ACF start/end dates, short description, schedule type, session dates, weekly days, monthly week/day, times and date range are copied into the plugin's own fields, and each post is marked one-time or recurring from whether it has a schedule type. The ACF values themselves are left untouched, so the old snippets keep working until they're removed. Running it again skips posts already set up in the plugin unless "Also overwrite" is ticked.
+4. Check a few events on the calendar and in their edit screens, then remove the old snippets.
+
+The ACF field names it reads default to S.i.A.'s un-prefixed names (`event_start_date`, `schedule_type`, `workshop_sessions` with sub-fields `session_start`/`session_end`, `recur_days`, and so on). A site whose names differ can change them with the `lc_event_calendar_import_field_map` filter, listing only the keys that differ:
+
+```php
+add_filter( 'lc_event_calendar_import_field_map', function ( $map ) {
+    $map['event_start_date'] = 'my_start_date';
+    return $map;
+} );
+```
+
 ## Shortcodes reference
 
 | Shortcode | Where to use | What it shows |
@@ -187,9 +214,11 @@ add_filter( 'lc_event_calendar_github_token', function () {
 | `[lc_next_date]` | On a single post page | Just the single next upcoming date, plain text (no box), same styling as `lc_schedule_rule` |
 | `[lc_upcoming_dates limit="6"]` | On a single post page | Full boxed list of every upcoming date, one by one. Works for one-time and any recurring schedule type |
 | `[lc_upcoming_events limit="6"]` | On a single post page | Functionally identical to `lc_upcoming_dates`, just a separate tag name so it can be used independently |
+| `[lc_event_start_date]` | On a single post page | Just the start date, no time, e.g. "1 JUNE 2027" (uppercase, letter-spaced). On a recurring post, its next upcoming date. Optional `format` (PHP date format, default `j F Y`). Colour: Calendar Customizer > Colours > "Start date shortcode" |
+| `[lc_event_end_date]` | On a single post page | Just the end date of a one-time post, no time, styled the same. Outputs nothing for recurring posts or a post with no end date. Colour: "End date shortcode" |
 | `[lc_calendar_variables]` | Anywhere (usually a private/staff-only page) | A reference table of every shortcode, your current event types, the CSS custom properties, and the post meta keys this plugin uses - the same content as **LC Calendar > Reference** in wp-admin |
 
-The four per-post shortcodes accept an optional `post_id` attribute; without it they default to whichever post the shortcode sits on (works correctly inside a shared single template applied across every event type).
+The per-post shortcodes accept an optional `post_id` attribute; without it they default to whichever post the shortcode sits on (works correctly inside a shared single template applied across every event type).
 
 A typical single-post layout: `[lc_next_date]` near the top as a highlight, `[lc_schedule_rule]` beneath it if it's a recurring post, then `[lc_upcoming_dates]` or `[lc_upcoming_events limit="10"]` further down for the full list.
 
@@ -223,6 +252,8 @@ Every post's **Schedule** box starts with a One-time/Recurring choice (this is s
 ## Known gotchas (do not reintroduce)
 
 - **JS-in-PHP-string interpolation:** the original snippets-based build kept the calendar's JavaScript inside a PHP double-quoted string via `wp_add_inline_script()`, where a literal `$` followed by `{` or a variable-looking name would silently break the snippet through PHP variable interpolation. This plugin avoids that failure mode entirely by keeping the JS as a real static file (`assets/js/calendar.js`) with no PHP inside it at all; per-site values (the REST URL, colours) are passed in via `wp_localize_script()` instead. If this file is ever edited, there's simply no PHP-interpolation risk to worry about - but don't reintroduce inline `wp_add_inline_script()` PHP-string JS without the same caution.
+- **ACF import copies, it never remaps at read time:** every read site in this plugin uses its own `lc_*` meta keys and formats. Don't reintroduce a per-site field-name remapping layer (an earlier, never-released S.i.A. patch built against 1.1.0 had one); ACF stores repeaters as a row count plus `{repeater}_{i}_{sub_field}` rows and checkboxes as strings, so a remap would need format conversion at every read and the edit screen would still save in the plugin's own shape. Import once instead (`class-acf-import.php`).
+- **Elementor date ordering keeps recurring posts:** a plain `meta_key` + `orderby => meta_value` makes WP_Query require that key, silently dropping every recurring post (no `lc_event_start_date`). `class-elementor-order.php` uses a named EXISTS / NOT EXISTS clause and a `posts_orderby` tweak so undated posts sort last instead.
 - **FullCalendar v6 button spacing:** use `margin-inline-start`, not `margin-left`, when spacing toolbar buttons - FullCalendar v6 uses the logical CSS property for RTL support.
 - **Toggle button "jump" on click:** always give every button state (active and inactive) the same border width (`1px solid transparent` as baseline) so nothing shifts by a couple of pixels on click.
 - **Tooltip image not full width:** WordPress's theme-level `img { max-width:100%; height:auto; }` reset overrides custom tooltip image sizing unless `!important` is added to `width`, `max-width` and `height` on `.lc-event-tooltip img`.
@@ -265,6 +296,11 @@ lc-event-calendar/
 │   ├── class-admin-pages.php          The LC Calendar admin menu (Event Types, Customizer, View Calendar, Reference, Settings - Payment (Stripe + bank transfer details, since 2.3.3) and Email (Type select + three collapsible WYSIWYG templates, since 2.3.3) tabs included)
 │   ├── class-tickets.php              Ticketing data layer - database tables, ticket type storage, booking creation, capacity tracking, per-event Payment mode, Stripe settings + Checkout Session creation/retrieval (since 2.3.1), email delivery settings (since 2.3.1) and the three email templates (Payment Request/Booking Confirmation/Payment Confirmation, since 2.3.3)
 │   ├── class-tickets-admin.php        Ticketing admin UI - the Tickets fields (rendered from the Payment tab since 2.2.9.9), each event type's Sold Tickets admin page, and (since 2.3.1) the "Send again" resend handler
+│   ├── class-integrations.php         Settings > Integrations storage, applied through the lc_event_calendar_order_query_ids / _event_status / _event_url filters
+│   ├── class-elementor-order.php      Sorts chosen Elementor Loop Grid/Carousel Query IDs by event start date
+│   ├── class-event-status.php         "Upcoming" taxonomy auto-tagging (own taxonomy or an existing one), save hook + daily cron
+│   ├── class-event-date-shortcodes.php  [lc_event_start_date] / [lc_event_end_date]
+│   ├── class-acf-import.php           One-off, non-destructive import from an older ACF build's field names
 │   ├── class-tickets-frontend.php     [lc_ticket_booking] - the public front-end booking form and its submission handling; since 2.3.1 also the Stripe "Pay Now with Card" redirect and the customer's return from Stripe
 │   └── class-mailer.php               (New in 2.3.1) Email delivery - Default/SMTP via phpmailer_init, plus direct API sending (SendGrid/Mailgun/Brevo/Postmark/SMTP2GO, since 2.3.2) via pre_wp_mail - and all three email templates (since 2.3.3): Payment Request (Stripe link or bank transfer details, decided automatically per event), Booking Confirmation and Payment Confirmation, all sent as HTML
 ├── assets/
