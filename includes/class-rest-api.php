@@ -5,10 +5,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Registers GET /wp-json/lc/v1/events, which the calendar's JavaScript
- * fetches. Combines both post types into one JSON array, expanding all
- * three workshop schedule types into calendar-ready entries. Recurring
- * workshops are expressed as FullCalendar recurring-event objects, which
- * FullCalendar expands itself with no extra JS needed.
+ * fetches. Loops over every user-created event type (see
+ * class-event-types.php) rather than two hardcoded post types, and - as
+ * of 2.2.9.2 - checks each individual POST's own Schedule mode (see
+ * LC_Event_Calendar_Event_Types::get_schedule_mode()) rather than a
+ * type-wide setting, since the same event type can now mix one-time and
+ * recurring posts: a single date/time pair for a one-time post, or one of
+ * three schedule sub-types (specific dates, weekly, monthly) for a
+ * recurring one. Recurring events are expressed as FullCalendar
+ * recurring-event objects, which FullCalendar expands itself with no
+ * extra JS needed. Each event carries its type's colour so the frontend
+ * can style it without hardcoded CSS classes.
  */
 class LC_Event_Calendar_REST {
 
@@ -26,13 +33,101 @@ class LC_Event_Calendar_REST {
 				'permission_callback' => '__return_true',
 			)
 		);
+
+		register_rest_route(
+			'lc/v1',
+			'/stripe-webhook',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'handle_stripe_webhook' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+
+	/**
+	 * Stripe webhook endpoint (since 2.3.1) - a second, more reliable way
+	 * (alongside the customer's own return to the site - see
+	 * class-tickets-frontend.php::maybe_handle_stripe_return()) for a
+	 * booking to end up marked paid, since a customer who pays but never
+	 * makes it back to this site (closed tab, connection drop) would
+	 * otherwise leave their booking stuck as 'pending' forever. Paste this
+	 * endpoint's URL into Stripe's dashboard (Developers > Webhooks) along
+	 * with a "checkout.session.completed" subscription, then paste the
+	 * signing secret Stripe gives you into Settings > Payment.
+	 *
+	 * The request's authenticity is verified the same way Stripe's own PHP
+	 * library does it - by recomputing the HMAC-SHA256 signature over the
+	 * raw request body using the webhook signing secret, and comparing it
+	 * (constant-time) against the one in the Stripe-Signature header -
+	 * rather than by requiring a WordPress nonce/capability, since Stripe's
+	 * own servers are what call this, not a logged-in user.
+	 */
+	public static function handle_stripe_webhook( WP_REST_Request $request ) {
+		$settings = LC_Event_Calendar_Tickets::get_stripe_settings();
+		$secret   = $settings['webhook_secret'];
+
+		$payload    = $request->get_body();
+		$sig_header = $request->get_header( 'stripe-signature' );
+
+		if ( '' === $secret || ! $sig_header ) {
+			return new WP_REST_Response( array( 'error' => 'not_configured' ), 400 );
+		}
+
+		if ( ! self::verify_stripe_signature( $payload, $sig_header, $secret ) ) {
+			return new WP_REST_Response( array( 'error' => 'invalid_signature' ), 400 );
+		}
+
+		$event = json_decode( $payload, true );
+
+		if ( empty( $event['type'] ) ) {
+			return new WP_REST_Response( array( 'received' => true ) );
+		}
+
+		if ( 'checkout.session.completed' === $event['type'] ) {
+			$session    = $event['data']['object'] ?? array();
+			$booking_id = (int) ( $session['metadata']['lc_booking_id'] ?? 0 );
+
+			if ( $booking_id && 'paid' === ( $session['payment_status'] ?? '' ) ) {
+				LC_Event_Calendar_Tickets::update_payment_status( $booking_id, 'paid' );
+				LC_Event_Calendar_Mailer::send_payment_confirmation( $booking_id );
+			}
+		}
+
+		return new WP_REST_Response( array( 'received' => true ) );
+	}
+
+	/**
+	 * Stripe-Signature header format: "t=<timestamp>,v1=<signature>[,v0=...]" -
+	 * the signed payload is "<timestamp>.<raw body>", HMAC-SHA256'd with the
+	 * webhook signing secret. hash_equals() is used rather than === so the
+	 * comparison itself can't leak timing information about the secret.
+	 */
+	private static function verify_stripe_signature( $payload, $sig_header, $secret ) {
+		$parts = array();
+
+		foreach ( explode( ',', $sig_header ) as $pair ) {
+			$pair = explode( '=', $pair, 2 );
+			if ( 2 === count( $pair ) ) {
+				$parts[ $pair[0] ] = $pair[1];
+			}
+		}
+
+		if ( empty( $parts['t'] ) || empty( $parts['v1'] ) ) {
+			return false;
+		}
+
+		$expected = hash_hmac( 'sha256', $parts['t'] . '.' . $payload, $secret );
+
+		return hash_equals( $expected, $parts['v1'] );
 	}
 
 	public static function get_events() {
 		$events = array();
 
-		self::add_events( $events );
-		self::add_workshops( $events );
+		foreach ( LC_Event_Calendar_Event_Types::get_types() as $post_type => $type ) {
+			self::add_type_events( $events, $post_type, $type );
+		}
 
 		return rest_ensure_response( $events );
 	}
@@ -55,92 +150,119 @@ class LC_Event_Calendar_REST {
 	}
 
 	/**
-	 * Events: unchanged, single start/end date fields.
+	 * A post's edit link, but only for the current visitor if they're
+	 * actually allowed to edit that specific post - null otherwise, so
+	 * the calendar's click popup only ever offers an "Edit" option to
+	 * someone who can use it. This relies on WordPress's normal cookie
+	 * authentication, which already identifies the logged-in visitor for
+	 * any request (REST included) once their auth cookie is valid, so no
+	 * extra login step is needed here.
 	 */
-	private static function add_events( array &$events ) {
+	private static function edit_url( $post_id ) {
+		if ( ! is_user_logged_in() || ! current_user_can( 'edit_post', $post_id ) ) {
+			return null;
+		}
+
+		return get_edit_post_link( $post_id, 'raw' );
+	}
+
+	/**
+	 * One event type's posts, branching PER POST (not per type, as of
+	 * 2.2.9.2 - see LC_Event_Calendar_Event_Types::get_schedule_mode())
+	 * between a single start/end date pair (one-time, the old "Event"
+	 * behaviour) and one of three schedule sub-types (recurring, the old
+	 * "Workshop" behaviour).
+	 */
+	private static function add_type_events( array &$events, $post_type, array $type ) {
 		$query = new WP_Query(
 			array(
-				'post_type'      => 'event',
+				'post_type'      => $post_type,
 				'post_status'    => 'publish',
 				'posts_per_page' => -1,
 			)
 		);
 
+		$color = $type['color'] ?? '#2563EB';
+
 		foreach ( $query->posts as $post ) {
-			$start_raw = get_field( 'lc_event_start_date', $post->ID, false );
-			$end_raw   = get_field( 'lc_event_end_date', $post->ID, false );
-
-			if ( ! $start_raw ) {
-				continue;
+			if ( LC_Event_Calendar_Event_Types::MODE_RECURRING === LC_Event_Calendar_Event_Types::get_schedule_mode( $post->ID ) ) {
+				self::add_recurring_post_events( $events, $post, $post_type, $color );
+			} else {
+				self::add_one_time_post_event( $events, $post, $post_type, $color );
 			}
-
-			$events[] = array(
-				'id'          => $post->ID,
-				'title'       => self::clean_text( get_the_title( $post ) ),
-				'start'       => str_replace( ' ', 'T', $start_raw ),
-				'end'         => $end_raw ? str_replace( ' ', 'T', $end_raw ) : null,
-				'url'         => get_permalink( $post ),
-				'type'        => 'event',
-				'description' => self::clean_text( get_field( 'lc_event_short_description', $post->ID ) ),
-				'image'       => get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null,
-			);
 		}
 	}
 
 	/**
-	 * Workshops: three possible schedule types.
+	 * One-time post: a single start/end date pair, same as the old
+	 * "Event" post type behaved.
 	 */
-	private static function add_workshops( array &$events ) {
-		$query = new WP_Query(
-			array(
-				'post_type'      => 'workshop',
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-			)
+	private static function add_one_time_post_event( array &$events, $post, $post_type, $color ) {
+		$start_raw = get_post_meta( $post->ID, 'lc_event_start_date', true );
+		$end_raw   = get_post_meta( $post->ID, 'lc_event_end_date', true );
+
+		if ( ! $start_raw ) {
+			return;
+		}
+
+		$events[] = array(
+			'id'          => $post->ID,
+			'postId'      => $post->ID,
+			'title'       => self::clean_text( get_the_title( $post ) ),
+			'start'       => str_replace( ' ', 'T', $start_raw ),
+			'end'         => $end_raw ? str_replace( ' ', 'T', $end_raw ) : null,
+			'url'         => get_permalink( $post ),
+			'editUrl'     => self::edit_url( $post->ID ),
+			'type'        => $post_type,
+			'color'       => $color,
+			'description' => self::clean_text( get_post_meta( $post->ID, 'lc_event_short_description', true ) ),
+			'image'       => get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null,
 		);
+	}
 
-		foreach ( $query->posts as $post ) {
-			$title       = self::clean_text( get_the_title( $post ) );
-			$url         = get_permalink( $post );
-			$schedule    = get_field( 'lc_schedule_type', $post->ID );
-			$description = self::clean_text( get_field( 'lc_workshop_short_description', $post->ID ) );
-			$image       = get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null;
+	/**
+	 * Recurring post: picks one of three schedule sub-types.
+	 */
+	private static function add_recurring_post_events( array &$events, $post, $post_type, $color ) {
+		$title       = self::clean_text( get_the_title( $post ) );
+		$url         = get_permalink( $post );
+		$edit_url    = self::edit_url( $post->ID );
+		$schedule    = get_post_meta( $post->ID, 'lc_schedule_type', true );
+		$description = self::clean_text( get_post_meta( $post->ID, 'lc_workshop_short_description', true ) );
+		$image       = get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null;
 
-			if ( 'dates' === $schedule ) {
-				self::add_specific_dates( $events, $post->ID, $title, $url, $description, $image );
-				continue;
-			}
+		if ( 'dates' === $schedule ) {
+			self::add_specific_dates( $events, $post->ID, $post_type, $title, $url, $edit_url, $description, $image, $color );
+			return;
+		}
 
-			if ( 'recurring_weekly' === $schedule ) {
-				self::add_recurring_weekly( $events, $post->ID, $title, $url, $description, $image );
-				continue;
-			}
+		if ( 'recurring_weekly' === $schedule ) {
+			self::add_recurring_weekly( $events, $post->ID, $post_type, $title, $url, $edit_url, $description, $image, $color );
+			return;
+		}
 
-			if ( 'recurring_monthly' === $schedule ) {
-				self::add_recurring_monthly( $events, $post->ID, $title, $url, $description, $image );
-				continue;
-			}
+		if ( 'recurring_monthly' === $schedule ) {
+			self::add_recurring_monthly( $events, $post->ID, $post_type, $title, $url, $edit_url, $description, $image, $color );
+			return;
 		}
 	}
 
 	/**
-	 * Specific dates: one calendar entry per session row.
-	 *
-	 * No "false" here on purpose: for a repeater, ACF's raw mode keys each
-	 * row by its internal field key instead of its name, which breaks the
-	 * lookups below. The normal, formatted fetch keeps the field names we
-	 * need. See the "Repeater raw-vs-formatted bug" note in the README.
+	 * Specific dates: one calendar entry per session row. Sessions are
+	 * stored as a plain array of ['start' => 'Y-m-d H:i:s', 'end' => ...]
+	 * by the custom meta box (see class-meta-boxes.php) - no third-party
+	 * repeater field involved.
 	 */
-	private static function add_specific_dates( array &$events, $post_id, $title, $url, $description, $image ) {
-		$sessions = get_field( 'lc_workshop_sessions', $post_id );
+	private static function add_specific_dates( array &$events, $post_id, $post_type, $title, $url, $edit_url, $description, $image, $color ) {
+		$sessions = get_post_meta( $post_id, 'lc_workshop_sessions', true );
 
 		if ( ! $sessions || ! is_array( $sessions ) ) {
 			return;
 		}
 
 		foreach ( $sessions as $row ) {
-			$start_raw = $row['lc_session_start'] ?? null;
-			$end_raw   = $row['lc_session_end'] ?? null;
+			$start_raw = $row['start'] ?? null;
+			$end_raw   = $row['end'] ?? null;
 
 			if ( ! $start_raw ) {
 				continue;
@@ -148,11 +270,14 @@ class LC_Event_Calendar_REST {
 
 			$events[] = array(
 				'id'          => $post_id . '-' . md5( $start_raw ),
+				'postId'      => $post_id,
 				'title'       => $title,
 				'start'       => str_replace( ' ', 'T', $start_raw ),
 				'end'         => $end_raw ? str_replace( ' ', 'T', $end_raw ) : null,
 				'url'         => $url,
-				'type'        => 'workshop',
+				'editUrl'     => $edit_url,
+				'type'        => $post_type,
+				'color'       => $color,
 				'description' => $description,
 				'image'       => $image,
 			);
@@ -162,14 +287,14 @@ class LC_Event_Calendar_REST {
 	/**
 	 * Repeats weekly: one recurring definition, FullCalendar expands it itself.
 	 */
-	private static function add_recurring_weekly( array &$events, $post_id, $title, $url, $description, $image ) {
-		$days       = get_field( 'lc_recur_days', $post_id );
-		$start_time = get_field( 'lc_recur_start_time', $post_id );
-		$end_time   = get_field( 'lc_recur_end_time', $post_id );
-		$recur_from = get_field( 'lc_recur_start_date', $post_id );
-		$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+	private static function add_recurring_weekly( array &$events, $post_id, $post_type, $title, $url, $edit_url, $description, $image, $color ) {
+		$days       = get_post_meta( $post_id, 'lc_recur_days', true );
+		$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+		$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+		$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+		$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
-		if ( ! $days || ! $start_time ) {
+		if ( ! $days || ! is_array( $days ) || ! $start_time ) {
 			return;
 		}
 
@@ -183,6 +308,7 @@ class LC_Event_Calendar_REST {
 
 		$events[] = array(
 			'id'          => $post_id . '-weekly',
+			'postId'      => $post_id,
 			'title'       => $title,
 			'daysOfWeek'  => $fc_days,
 			'startTime'   => $start_time,
@@ -190,7 +316,9 @@ class LC_Event_Calendar_REST {
 			'startRecur'  => $recur_from ? self::ymd_to_dashes( $recur_from ) : null,
 			'endRecur'    => $recur_to ? self::ymd_to_dashes( $recur_to ) : null,
 			'url'         => $url,
-			'type'        => 'workshop',
+			'editUrl'     => $edit_url,
+			'type'        => $post_type,
+			'color'       => $color,
 			'description' => $description,
 			'image'       => $image,
 		);
@@ -201,13 +329,13 @@ class LC_Event_Calendar_REST {
 	 * three months in the past to twelve months ahead (or the recurrence's
 	 * own from/to range if narrower).
 	 */
-	private static function add_recurring_monthly( array &$events, $post_id, $title, $url, $description, $image ) {
-		$week_num   = get_field( 'lc_recur_month_week', $post_id );
-		$day_num    = get_field( 'lc_recur_month_day', $post_id );
-		$start_time = get_field( 'lc_recur_start_time', $post_id );
-		$end_time   = get_field( 'lc_recur_end_time', $post_id );
-		$recur_from = get_field( 'lc_recur_start_date', $post_id );
-		$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+	private static function add_recurring_monthly( array &$events, $post_id, $post_type, $title, $url, $edit_url, $description, $image, $color ) {
+		$week_num   = get_post_meta( $post_id, 'lc_recur_month_week', true );
+		$day_num    = get_post_meta( $post_id, 'lc_recur_month_day', true );
+		$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+		$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+		$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+		$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
 		if ( ! $week_num || ! $day_num || ! $start_time ) {
 			return;
@@ -258,11 +386,14 @@ class LC_Event_Calendar_REST {
 
 					$events[] = array(
 						'id'          => $post_id . '-' . $occurrence_date->format( 'Ymd' ),
+						'postId'      => $post_id,
 						'title'       => $title,
 						'start'       => $start_dt,
 						'end'         => $end_dt,
 						'url'         => $url,
-						'type'        => 'workshop',
+						'editUrl'     => $edit_url,
+						'type'        => $post_type,
+						'color'       => $color,
 						'description' => $description,
 						'image'       => $image,
 					);

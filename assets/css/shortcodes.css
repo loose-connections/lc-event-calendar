@@ -42,7 +42,7 @@
 .lc-upcoming-dates li {
 	padding: 10px 14px;
 	margin-bottom: 8px;
-	border-left: 3px solid var(--lc-event-color, #2563EB);
+	border-left: 3px solid var(--lc-accent-color, #2563EB);
 	background: var(--lc-light-bg, #F3F4F6);
 	border-radius: 6px;
 }

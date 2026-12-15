@@ -1,0 +1,126 @@
+/* Styling for the [lc_ticket_booking] front-end booking form. Colours read
+   the same CSS custom properties the calendar and the other shortcodes use,
+   so a site's own theming (via the 'lc_event_calendar_colors' filter or the
+   Calendar Customizer) covers this form too without extra setup. */
+
+.lc-ticket-booking-form {
+	max-width: 460px;
+	margin: 16px 0;
+	padding: 20px;
+	background: var(--lc-light-bg, #F3F4F6);
+	border-radius: 8px;
+}
+
+.lc-ticket-field {
+	margin: 0 0 14px;
+}
+
+.lc-ticket-field label {
+	display: block;
+	font-weight: 700;
+	font-size: 14px;
+	color: var(--lc-text-color, #111827);
+	margin-bottom: 4px;
+}
+
+.lc-ticket-field-optional {
+	font-weight: 400;
+	color: #6b7280;
+}
+
+.lc-ticket-field input[type="text"],
+.lc-ticket-field input[type="email"],
+.lc-ticket-field input[type="date"],
+.lc-ticket-field select,
+.lc-ticket-field textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 8px 10px;
+	border: 1px solid #d1d5db;
+	border-radius: 6px;
+	font-size: 14px;
+	background: #ffffff;
+}
+
+.lc-ticket-field input:disabled,
+.lc-ticket-field select:disabled,
+.lc-ticket-field textarea:disabled,
+.lc-ticket-field input[readonly] {
+	background-color: #f6f7f7;
+}
+
+.lc-ticket-field option:disabled {
+	color: #9ca3af;
+}
+
+/* A site's own theme can style every <select> with its own background-image
+   arrow; if that CSS doesn't also set background-repeat: no-repeat, the
+   arrow can tile repeatedly instead of showing once (the same category of
+   theme conflict fixed for the calendar's weekday header back in 2.2.2).
+   Forcing our own single arrow here makes this form's dropdowns immune to
+   that regardless of what the site's theme does. */
+.lc-ticket-field select {
+	appearance: none;
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23646970' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 10px center;
+	background-size: 12px 8px;
+	padding-right: 30px;
+}
+
+.lc-ticket-field select:disabled {
+	background-image: none;
+}
+
+.lc-ticket-checkbox-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 400;
+}
+
+.lc-ticket-booking-submit {
+	display: inline-block;
+	padding: 10px 20px;
+	border: none;
+	border-radius: 6px;
+	background: var(--lc-accent-color, #2563EB);
+	color: #ffffff;
+	font-weight: 700;
+	font-size: 14px;
+	cursor: pointer;
+	margin: 4px 8px 4px 0;
+}
+
+.lc-ticket-booking-submit--disabled {
+	background: #d1d5db;
+	color: #6b7280;
+	cursor: not-allowed;
+}
+
+.lc-ticket-booking-note {
+	font-size: 13px;
+	color: #6b7280;
+	margin: 8px 0 0;
+}
+
+.lc-ticket-booking-notice {
+	padding: 10px 14px;
+	border-radius: 6px;
+	margin-bottom: 14px;
+	font-size: 14px;
+}
+
+.lc-ticket-booking-notice--success {
+	background: #ecfdf5;
+	color: #065f46;
+	border: 1px solid #a7f3d0;
+}
+
+.lc-ticket-booking-notice--error {
+	background: #fef2f2;
+	color: #991b1b;
+	border: 1px solid #fecaca;
+}

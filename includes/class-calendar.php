@@ -9,30 +9,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  * plugin's own CSS/JS on top of it, and registers the [lc_calendar]
  * shortcode.
  *
- * Colours are filterable per site with 'lc_event_calendar_colors' rather
- * than hardcoded, so this plugin can be dropped onto any client site and
- * re-themed from that site's own functions.php or a snippet, without
- * editing plugin files.
+ * The calendar's general appearance (text/background/border/hover/accent
+ * colours) and tooltip behaviour (image, hover date, excerpt length) come
+ * from the Calendar Customizer admin page (class-calendar-customizer.php)
+ * rather than a functions.php filter snippet. Each event's own colour
+ * comes from its event type instead (class-event-types.php) and travels
+ * through the REST endpoint per-event, so it isn't set here at all.
  */
 class LC_Event_Calendar_Calendar {
 
 	public static function init() {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_shortcode( 'lc_calendar', array( __CLASS__, 'render_shortcode' ) );
-	}
-
-	public static function get_colors() {
-		$defaults = array(
-			'event'      => '#2563EB',
-			'workshop'   => '#F97316',
-			'text'       => '#111827',
-			'light_bg'   => '#F3F4F6',
-			'border'     => '#E5E7EB',
-			'hover'      => '#1D4ED8',
-			'today_tint' => 'rgba(249, 115, 22, 0.08)',
-		);
-
-		return wp_parse_args( apply_filters( 'lc_event_calendar_colors', array() ), $defaults );
 	}
 
 	public static function enqueue_assets() {
@@ -46,20 +34,27 @@ class LC_Event_Calendar_Calendar {
 			LC_EVENT_CALENDAR_VERSION
 		);
 
-		$colors = self::get_colors();
+		$settings = LC_Event_Calendar_Customizer::get_settings();
+
+		$font_scale_map = array(
+			'small'  => '0.85',
+			'medium' => '1',
+			'large'  => '1.15',
+		);
+		$font_scale = $font_scale_map[ $settings['font_size'] ?? 'medium' ] ?? '1';
 
 		// The CSS file itself is a static asset with no PHP inside it; the
-		// only per-site value injected is this small block of CSS custom
-		// properties, which the stylesheet above reads with var(...).
+		// only per-site values injected are these CSS custom properties,
+		// which the stylesheet above reads with var(...).
 		$color_css = sprintf(
-			':root, #lc-calendar { --lc-event-color: %1$s; --lc-workshop-color: %2$s; --lc-text-color: %3$s; --lc-light-bg: %4$s; --lc-border-color: %5$s; --lc-hover-color: %6$s; --lc-today-tint: %7$s; }',
-			esc_html( $colors['event'] ),
-			esc_html( $colors['workshop'] ),
-			esc_html( $colors['text'] ),
-			esc_html( $colors['light_bg'] ),
-			esc_html( $colors['border'] ),
-			esc_html( $colors['hover'] ),
-			esc_html( $colors['today_tint'] )
+			':root, #lc-calendar { --lc-text-color: %1$s; --lc-light-bg: %2$s; --lc-border-color: %3$s; --lc-hover-color: %4$s; --lc-accent-color: %5$s; --lc-today-tint: %6$s; --lc-font-scale: %7$s; }',
+			esc_html( $settings['text_color'] ),
+			esc_html( $settings['light_bg'] ),
+			esc_html( $settings['border_color'] ),
+			esc_html( $settings['hover_color'] ),
+			esc_html( $settings['accent_color'] ),
+			esc_html( $settings['today_tint'] ),
+			esc_html( $font_scale )
 		);
 		wp_add_inline_style( 'lc-event-calendar', $color_css );
 
@@ -79,13 +74,40 @@ class LC_Event_Calendar_Calendar {
 			'lcEventCalendar',
 			array(
 				'restUrl'       => esc_url_raw( rest_url( 'lc/v1/events' ) ),
-				'eventColor'    => $colors['event'],
-				'workshopColor' => $colors['workshop'],
+				'accentColor'   => $settings['accent_color'],
+				'showImage'     => (bool) $settings['show_image'],
+				'showHoverDate' => (bool) $settings['show_hover_date'],
+				'excerptLines'  => (int) $settings['excerpt_lines'],
+				'dateStyle'     => $settings['date_style'],
+				'timeStyle'     => $settings['time_style'],
 			)
 		);
 	}
 
 	public static function render_shortcode() {
-		return '<div id="lc-calendar"></div>';
+		return '<div id="lc-calendar"></div>' . self::render_legend();
+	}
+
+	/**
+	 * A small colour key under the calendar, one entry per event type,
+	 * so visitors can tell what each colour on the calendar means.
+	 */
+	private static function render_legend() {
+		$types = LC_Event_Calendar_Event_Types::get_types();
+
+		if ( empty( $types ) ) {
+			return '';
+		}
+
+		$items = '';
+		foreach ( $types as $type ) {
+			$items .= sprintf(
+				'<span class="lc-legend-item"><span class="lc-legend-swatch" style="background:%1$s"></span>%2$s</span>',
+				esc_attr( $type['color'] ?? '#2563EB' ),
+				esc_html( $type['label'] ?? '' )
+			);
+		}
+
+		return '<div class="lc-calendar-legend">' . $items . '</div>';
 	}
 }

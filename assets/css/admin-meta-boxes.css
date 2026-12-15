@@ -1,0 +1,69 @@
+.lc-meta-table th {
+	width: 160px;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled,
+input[readonly],
+option:disabled {
+	background-color: #f6f7f7;
+}
+
+.lc-schedule-section {
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid #dcdcde;
+}
+
+.lc-schedule-section h4 {
+	margin-bottom: 4px;
+}
+
+.lc-session-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	padding: 10px;
+	margin-bottom: 8px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+.lc-session-row label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-weight: 600;
+	font-size: 12px;
+}
+
+.lc-checkbox-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 4px 0;
+	font-weight: normal;
+}
+
+.lc-ticket-type-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	padding: 10px;
+	margin-bottom: 8px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+.lc-ticket-type-row label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-weight: 600;
+	font-size: 12px;
+}

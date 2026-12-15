@@ -18,6 +18,7 @@ class LC_Event_Calendar_Shortcodes {
 		add_shortcode( 'lc_next_date', array( __CLASS__, 'next_date' ) );
 		add_shortcode( 'lc_upcoming_dates', array( __CLASS__, 'upcoming_dates' ) );
 		add_shortcode( 'lc_upcoming_events', array( __CLASS__, 'upcoming_dates' ) );
+		add_shortcode( 'lc_calendar_variables', array( __CLASS__, 'calendar_variables' ) );
 	}
 
 	public static function enqueue_assets() {
@@ -96,7 +97,7 @@ class LC_Event_Calendar_Shortcodes {
 		$start   = $session['start'];
 		$end     = $session['end'];
 
-		$date_label = $start->format( 'l, j F Y' );
+		$date_label = $start->format( LC_Event_Calendar_Customizer::date_format() );
 		$time_label = self::format_time( $start->format( 'H:i:s' ) );
 
 		if ( $end ) {
@@ -128,14 +129,13 @@ class LC_Event_Calendar_Shortcodes {
 			return '';
 		}
 
-		$post_type = get_post_type( $post_id );
-		$sessions  = self::get_upcoming_sessions( $post_id, $limit );
+		$sessions = self::get_upcoming_sessions( $post_id, $limit );
 
 		if ( empty( $sessions ) ) {
 			return '<p class="lc-upcoming-dates-empty">' . esc_html__( 'No upcoming dates at the moment.', 'lc-event-calendar' ) . '</p>';
 		}
 
-		$type_class = 'workshop' === $post_type ? 'lc-upcoming-dates--workshop' : 'lc-upcoming-dates--event';
+		$type_class = self::is_recurring_post( $post_id ) ? 'lc-upcoming-dates--workshop' : 'lc-upcoming-dates--event';
 
 		$html = '<ul class="lc-upcoming-dates ' . esc_attr( $type_class ) . '">';
 
@@ -143,7 +143,7 @@ class LC_Event_Calendar_Shortcodes {
 			$start = $session['start'];
 			$end   = $session['end'];
 
-			$date_label = $start->format( 'l, j F Y' );
+			$date_label = $start->format( LC_Event_Calendar_Customizer::date_format() );
 			$time_label = self::format_time( $start->format( 'H:i:s' ) );
 
 			if ( $end ) {
@@ -158,23 +158,164 @@ class LC_Event_Calendar_Shortcodes {
 		return $html;
 	}
 
+	/**
+	 * [lc_calendar_variables] - a self-documenting reference table of
+	 * every shortcode, its attributes, the current event types, the CSS
+	 * custom properties a theme can hook into, and the post meta keys
+	 * this plugin reads/writes. The same markup is also used by the LC
+	 * Calendar > Reference admin page (render_reference()), so both stay
+	 * in sync automatically.
+	 */
+	public static function calendar_variables( $atts ) {
+		return self::render_reference();
+	}
+
+	/**
+	 * Builds the reference markup described above. Self-contained (its
+	 * own <style> block) so it looks right wherever it's echoed - a
+	 * front-end page via the shortcode, or the wp-admin Reference page -
+	 * without depending on which stylesheets happen to be loaded there.
+	 */
+	public static function render_reference() {
+		$settings = LC_Event_Calendar_Customizer::get_settings();
+		$types    = LC_Event_Calendar_Event_Types::get_types();
+
+		$font_scale_map = array( 'small' => '0.85', 'medium' => '1', 'large' => '1.15' );
+		$font_scale     = $font_scale_map[ $settings['font_size'] ?? 'medium' ] ?? '1';
+
+		ob_start();
+		?>
+		<div class="lc-calendar-reference">
+			<style>
+				.lc-calendar-reference { font-family: inherit; }
+				.lc-calendar-reference h3 { margin: 1.6em 0 0.6em; }
+				.lc-calendar-reference h3:first-child { margin-top: 0; }
+				.lc-calendar-reference table { width: 100%; border-collapse: collapse; margin-bottom: 0.5em; }
+				.lc-calendar-reference th, .lc-calendar-reference td { text-align: left; padding: 8px 10px; border: 1px solid #E5E7EB; font-size: 0.9em; vertical-align: top; }
+				.lc-calendar-reference th { background: #F3F4F6; font-weight: 700; }
+				.lc-calendar-reference code { background: #F3F4F6; padding: 1px 5px; border-radius: 4px; }
+				.lc-calendar-reference .lc-ref-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 6px; border: 1px solid rgba(0,0,0,0.15); }
+			</style>
+
+			<h3><?php esc_html_e( 'Shortcodes', 'lc-event-calendar' ); ?></h3>
+			<table>
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Shortcode', 'lc-event-calendar' ); ?></th>
+						<th><?php esc_html_e( 'Attributes', 'lc-event-calendar' ); ?></th>
+						<th><?php esc_html_e( 'What it shows', 'lc-event-calendar' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr><td><code>[lc_calendar]</code></td><td>&#8212;</td><td><?php esc_html_e( 'The full calendar (month grid + list view) combining every event type, plus the colour-coded legend.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_schedule_rule]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Plain-text recurrence rule (e.g. "Every Tuesday"). Only outputs anything for a recurring type set to Repeats weekly/monthly.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Just the single next upcoming date.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_upcoming_dates]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'A full boxed list of upcoming dates.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_upcoming_events]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'Identical to lc_upcoming_dates - a separate tag name so it can be used independently.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_calendar_variables]</code></td><td>&#8212;</td><td><?php esc_html_e( 'This reference table.', 'lc-event-calendar' ); ?></td></tr>
+				</tbody>
+			</table>
+			<p class="description"><?php esc_html_e( 'post_id defaults to whichever post the shortcode sits on.', 'lc-event-calendar' ); ?></p>
+
+			<h3><?php esc_html_e( 'Your event types', 'lc-event-calendar' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'One-time vs recurring is set per post (on that post\'s own Schedule box), not per event type - the same type can mix both.', 'lc-event-calendar' ); ?></p>
+			<?php if ( empty( $types ) ) : ?>
+				<p><?php esc_html_e( 'No event types created yet.', 'lc-event-calendar' ); ?></p>
+			<?php else : ?>
+				<table>
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Display Name', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'Slug (post type)', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'Colour', 'lc-event-calendar' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $types as $post_type => $type ) : ?>
+							<tr>
+								<td><?php echo esc_html( $type['label'] ?? $post_type ); ?></td>
+								<td><code><?php echo esc_html( $post_type ); ?></code></td>
+								<td><span class="lc-ref-swatch" style="background:<?php echo esc_attr( $type['color'] ?? '#2563EB' ); ?>;"></span><code><?php echo esc_html( $type['color'] ?? '#2563EB' ); ?></code></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+
+			<h3><?php esc_html_e( 'CSS custom properties (front end)', 'lc-event-calendar' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Set on the calendar via the Calendar Customizer admin page; a theme\'s own CSS can read these with var(...) if needed. Current values shown.', 'lc-event-calendar' ); ?></p>
+			<table>
+				<thead><tr><th><?php esc_html_e( 'Variable', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Current value', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Used for', 'lc-event-calendar' ); ?></th></tr></thead>
+				<tbody>
+					<tr><td><code>--lc-text-color</code></td><td><code><?php echo esc_html( $settings['text_color'] ); ?></code></td><td><?php esc_html_e( 'Body/heading text, weekday header background', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-light-bg</code></td><td><code><?php echo esc_html( $settings['light_bg'] ); ?></code></td><td><?php esc_html_e( 'Card/list-item backgrounds', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-border-color</code></td><td><code><?php echo esc_html( $settings['border_color'] ); ?></code></td><td><?php esc_html_e( 'Grid borders', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-hover-color</code></td><td><code><?php echo esc_html( $settings['hover_color'] ); ?></code></td><td><?php esc_html_e( 'Toolbar button hover state', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-accent-color</code></td><td><code><?php echo esc_html( $settings['accent_color'] ); ?></code></td><td><?php esc_html_e( 'Today\'s date, active Calendar/List toggle', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-today-tint</code></td><td><code><?php echo esc_html( $settings['today_tint'] ); ?></code></td><td><?php esc_html_e( 'Today\'s cell background wash', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>--lc-font-scale</code></td><td><code><?php echo esc_html( $font_scale ); ?></code></td><td><?php esc_html_e( 'Font-size multiplier from the Sizes tab (0.85 / 1 / 1.15)', 'lc-event-calendar' ); ?></td></tr>
+				</tbody>
+			</table>
+
+			<h3><?php esc_html_e( 'Post meta keys (for developers)', 'lc-event-calendar' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Every event type post stores its details as plain post meta, whatever the type\'s slug - useful if you ever need to query or export this data directly.', 'lc-event-calendar' ); ?></p>
+			<table>
+				<thead><tr><th><?php esc_html_e( 'Meta key', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Used by', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Holds', 'lc-event-calendar' ); ?></th></tr></thead>
+				<tbody>
+					<tr><td><code>lc_schedule_mode</code></td><td><?php esc_html_e( 'Every post', 'lc-event-calendar' ); ?></td><td><code>one_time</code> | <code>recurring</code> - <?php esc_html_e( 'set on that post\'s own Schedule box', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_start_date</code></td><td><?php esc_html_e( 'One-time posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Start date/time, "Y-m-d H:i:s"', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_end_date</code></td><td><?php esc_html_e( 'One-time posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'End date/time, "Y-m-d H:i:s"', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_short_description</code></td><td><?php esc_html_e( 'One-time posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Tooltip description text', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_schedule_type</code></td><td><?php esc_html_e( 'Recurring posts', 'lc-event-calendar' ); ?></td><td><code>dates</code> | <code>recurring_weekly</code> | <code>recurring_monthly</code></td></tr>
+					<tr><td><code>lc_workshop_short_description</code></td><td><?php esc_html_e( 'Recurring posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Tooltip description text', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_workshop_sessions</code></td><td><?php esc_html_e( 'Schedule Type: Specific dates', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Array of {start, end} rows, "Y-m-d H:i:s" each', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_recur_days</code></td><td><?php esc_html_e( 'Schedule Type: Repeats weekly', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Array of weekday numbers, Monday=1..Sunday=7', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_recur_month_week</code> / <code>lc_recur_month_day</code></td><td><?php esc_html_e( 'Schedule Type: Repeats monthly', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Which week (1-4 or -1 for last) and which weekday (1-7)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_recur_start_time</code> / <code>lc_recur_end_time</code></td><td><?php esc_html_e( 'Repeats weekly/monthly', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Time of day, "H:i"', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_recur_start_date</code> / <code>lc_recur_end_date</code></td><td><?php esc_html_e( 'Repeats weekly/monthly', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Recurrence window, "Ymd" (end optional = runs indefinitely)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>_lc_event_calendar_payment_mode</code></td><td><?php esc_html_e( 'Every post, Payment tab', 'lc-event-calendar' ); ?></td><td><code>free</code> | <code>pay_later</code> | <code>online</code> - <?php esc_html_e( 'since 2.2.9.9, decides the front-end booking button', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_gallery</code></td><td><?php esc_html_e( 'Every post, Gallery tab', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Array of items, add order - {type:image, id} or {type:video, url, video_id} (since 2.3.1; a bare attachment ID is the pre-2.3.1 format, still read as an image)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_organizer_name</code> / <code>_email</code> / <code>_phone</code> / <code>_website</code> / <code>_bio</code></td><td><?php esc_html_e( 'Every post, Organizer tab', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'All plain text/optional', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_organizer_image</code></td><td><?php esc_html_e( 'Every post, Organizer tab', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Attachment ID, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_location_type</code></td><td><?php esc_html_e( 'Every post, Location tab', 'lc-event-calendar' ); ?></td><td><code>online</code> | <code>physical</code></td></tr>
+					<tr><td><code>lc_event_location_meeting_link</code></td><td><?php esc_html_e( 'Location tab, when Online', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'URL, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>lc_event_location_address</code> / <code>_venue</code> / <code>_venue_website</code></td><td><?php esc_html_e( 'Location tab, when Physical', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Address (optional), venue name, venue website', 'lc-event-calendar' ); ?></td></tr>
+				</tbody>
+			</table>
+			<p class="description"><?php esc_html_e( 'The Description tab (since 2.2.9.9) is the one exception - it\'s saved as this post\'s ordinary post_content, not a meta key, so any theme code already using the_content() displays it unchanged.', 'lc-event-calendar' ); ?></p>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
 	// ---- shared helpers ----
 
-	private static function get_schedule_summary( $post_id ) {
-		$post_type = get_post_type( $post_id );
+	/**
+	 * Whether a post is currently set to "recurring" (specific dates /
+	 * weekly / monthly), as opposed to "one_time" with a single start/end
+	 * date. As of 2.2.9.2 this is a per-post choice (see
+	 * LC_Event_Calendar_Event_Types::get_schedule_mode()), not a
+	 * type-wide one - used instead of the old hardcoded
+	 * 'workshop' === $post_type checks, since post types are now created
+	 * by staff rather than fixed in code.
+	 */
+	private static function is_recurring_post( $post_id ) {
+		return LC_Event_Calendar_Event_Types::MODE_RECURRING === LC_Event_Calendar_Event_Types::get_schedule_mode( $post_id );
+	}
 
-		if ( 'workshop' !== $post_type ) {
+	private static function get_schedule_summary( $post_id ) {
+		if ( ! self::is_recurring_post( $post_id ) ) {
 			return null;
 		}
 
-		$schedule = get_field( 'lc_schedule_type', $post_id );
+		$schedule = get_post_meta( $post_id, 'lc_schedule_type', true );
 
 		if ( 'recurring_weekly' === $schedule ) {
-			$days       = get_field( 'lc_recur_days', $post_id );
-			$start_time = get_field( 'lc_recur_start_time', $post_id );
-			$end_time   = get_field( 'lc_recur_end_time', $post_id );
-			$recur_from = get_field( 'lc_recur_start_date', $post_id );
-			$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+			$days       = get_post_meta( $post_id, 'lc_recur_days', true );
+			$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+			$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+			$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+			$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
 			if ( ! $days || ! $start_time ) {
 				return null;
@@ -204,12 +345,12 @@ class LC_Event_Calendar_Shortcodes {
 		}
 
 		if ( 'recurring_monthly' === $schedule ) {
-			$week_num   = get_field( 'lc_recur_month_week', $post_id );
-			$day_num    = get_field( 'lc_recur_month_day', $post_id );
-			$start_time = get_field( 'lc_recur_start_time', $post_id );
-			$end_time   = get_field( 'lc_recur_end_time', $post_id );
-			$recur_from = get_field( 'lc_recur_start_date', $post_id );
-			$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+			$week_num   = get_post_meta( $post_id, 'lc_recur_month_week', true );
+			$day_num    = get_post_meta( $post_id, 'lc_recur_month_day', true );
+			$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+			$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+			$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+			$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
 			if ( ! $week_num || ! $day_num || ! $start_time ) {
 				return null;
@@ -237,7 +378,7 @@ class LC_Event_Calendar_Shortcodes {
 
 	private static function format_time( $time_24h ) {
 		$t = DateTime::createFromFormat( 'H:i:s', $time_24h );
-		return $t ? $t->format( 'g:iA' ) : $time_24h;
+		return $t ? $t->format( LC_Event_Calendar_Customizer::time_format() ) : $time_24h;
 	}
 
 	private static function format_range( $from_ymd, $to_ymd ) {
@@ -254,10 +395,10 @@ class LC_Event_Calendar_Shortcodes {
 	}
 
 	/**
-	 * Turns a raw ACF date/time value into a DateTime, trying the exact
-	 * format ACF stores internally first, then falling back to a couple
-	 * of other shapes just in case, so a single unexpected value never
-	 * silently drops a whole date.
+	 * Turns a raw stored date/time value into a DateTime, trying the exact
+	 * format the meta boxes save first ("Y-m-d H:i:s"), then falling back
+	 * to a couple of other shapes just in case, so a single unexpected
+	 * value never silently drops a whole date.
 	 */
 	private static function parse_datetime( $raw ) {
 		$raw = is_string( $raw ) ? trim( $raw ) : '';
@@ -279,15 +420,22 @@ class LC_Event_Calendar_Shortcodes {
 		return $timestamp ? ( new DateTime() )->setTimestamp( $timestamp ) : null;
 	}
 
-	private static function get_upcoming_sessions( $post_id, $limit = 6 ) {
-		$post_type = get_post_type( $post_id );
-		$now       = new DateTime( 'now' );
-		$sessions  = array();
+	/**
+	 * A post's own upcoming dates, nearest first: the single start/end pair
+	 * for a one-time post, or up to $limit computed occurrences for a
+	 * recurring one (specific dates / weekly / monthly). Public since
+	 * 2.2.9.3, so the ticketing admin screens can reuse the exact same
+	 * dates a post's own page and the calendar already show, rather than
+	 * staff being able to pick a date the event doesn't actually run on.
+	 */
+	public static function get_upcoming_sessions( $post_id, $limit = 6 ) {
+		$now      = new DateTime( 'now' );
+		$sessions = array();
 
-		// --- Events: single date pair ---
-		if ( 'event' === $post_type ) {
-			$start_raw = get_field( 'lc_event_start_date', $post_id, false );
-			$end_raw   = get_field( 'lc_event_end_date', $post_id, false );
+		// --- One-time posts: single date pair ---
+		if ( ! self::is_recurring_post( $post_id ) ) {
+			$start_raw = get_post_meta( $post_id, 'lc_event_start_date', true );
+			$end_raw   = get_post_meta( $post_id, 'lc_event_end_date', true );
 
 			$start = self::parse_datetime( $start_raw );
 			$end   = $end_raw ? self::parse_datetime( $end_raw ) : null;
@@ -303,17 +451,15 @@ class LC_Event_Calendar_Shortcodes {
 		}
 
 		// --- Workshops: three possible schedule types ---
-		$schedule = get_field( 'lc_schedule_type', $post_id );
+		$schedule = get_post_meta( $post_id, 'lc_schedule_type', true );
 
 		if ( 'dates' === $schedule ) {
-			// No "false" here on purpose: see the note in class-rest-api.php
-			// about the repeater raw-vs-formatted bug.
-			$rows = get_field( 'lc_workshop_sessions', $post_id );
+			$rows = get_post_meta( $post_id, 'lc_workshop_sessions', true );
 
 			if ( $rows && is_array( $rows ) ) {
 				foreach ( $rows as $row ) {
-					$start_raw = $row['lc_session_start'] ?? null;
-					$end_raw   = $row['lc_session_end'] ?? null;
+					$start_raw = $row['start'] ?? null;
+					$end_raw   = $row['end'] ?? null;
 
 					$start = self::parse_datetime( $start_raw );
 
@@ -343,11 +489,11 @@ class LC_Event_Calendar_Shortcodes {
 		}
 
 		if ( 'recurring_weekly' === $schedule ) {
-			$days       = get_field( 'lc_recur_days', $post_id );
-			$start_time = get_field( 'lc_recur_start_time', $post_id );
-			$end_time   = get_field( 'lc_recur_end_time', $post_id );
-			$recur_from = get_field( 'lc_recur_start_date', $post_id );
-			$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+			$days       = get_post_meta( $post_id, 'lc_recur_days', true );
+			$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+			$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+			$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+			$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
 			if ( ! $days || ! $start_time ) {
 				return array();
@@ -387,12 +533,12 @@ class LC_Event_Calendar_Shortcodes {
 		}
 
 		if ( 'recurring_monthly' === $schedule ) {
-			$week_num   = get_field( 'lc_recur_month_week', $post_id );
-			$day_num    = get_field( 'lc_recur_month_day', $post_id );
-			$start_time = get_field( 'lc_recur_start_time', $post_id );
-			$end_time   = get_field( 'lc_recur_end_time', $post_id );
-			$recur_from = get_field( 'lc_recur_start_date', $post_id );
-			$recur_to   = get_field( 'lc_recur_end_date', $post_id );
+			$week_num   = get_post_meta( $post_id, 'lc_recur_month_week', true );
+			$day_num    = get_post_meta( $post_id, 'lc_recur_month_day', true );
+			$start_time = get_post_meta( $post_id, 'lc_recur_start_time', true );
+			$end_time   = get_post_meta( $post_id, 'lc_recur_end_time', true );
+			$recur_from = get_post_meta( $post_id, 'lc_recur_start_date', true );
+			$recur_to   = get_post_meta( $post_id, 'lc_recur_end_date', true );
 
 			if ( ! $week_num || ! $day_num || ! $start_time ) {
 				return array();
