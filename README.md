@@ -204,9 +204,9 @@ Some sites only ever list a type's posts together, on one shared page, with no p
 - Calendar entries link to the redirect address, and their click popup reads "Find out more" instead of "View event page". A Calendar links address on Settings > Integrations still takes priority for the calendar, if one is set.
 - Staff who can edit posts still see previews and Elementor's editor normally; a visitor can't get past the redirect by adding `?preview=true`.
 
-**Listing page address.** Every type also has a listing page (WordPress's "archive" for the post type, which an Elementor Theme Builder template set to "[Type] archive" designs). It lives at the type's slug by default (`/workshop/`). Fill in **Listing page address** on the Event Types screen to move it, e.g. `workshops` for `/workshops/`, which is how a site moving off an ACF post type keeps the archive address it already had. With individual pages switched off, that listing page is left alone (everything else under the slug redirects), shows every post with no paging, and is where visitors are sent if **Redirect to** is blank. If an ordinary page already uses the same address, the listing takes its place.
+**The listing page moves automatically.** Every type has a listing page (WordPress's "archive" for the post type, which an Elementor Theme Builder template set to "[Type] archive" designs), normally at the type's slug (`/workshop/`). When individual pages are switched off, it moves to the plural (`/workshops/`) with nothing to set up, which is usually where an ACF post type's archive already lived, so an existing archive template keeps showing at the same address. That listing is left alone (everything else under the slug, including `/workshop/`, redirects there), shows every post with no paging, and is where visitors and calendar entries are sent unless **Redirect to** says otherwise. A slug already ending in "s" keeps its listing where it is. If an ordinary page already uses the plural address, the listing takes its place.
 
-With **Redirect to** left blank, the listing page address is used if set, then the type's Calendar links address, then the home page. Ticking the box again restores normal pages straight away.
+**Redirect to** is optional; leave it blank to use the listing page. Ticking the box again restores normal pages straight away.
 
 ## Showing dates without times
 

@@ -138,7 +138,6 @@ class LC_Event_Calendar_Admin_Pages {
 					'color' => wp_unslash( $_POST['color'] ?? '' ),
 					'single_pages'    => ! empty( $_POST['single_pages'] ),
 					'single_redirect' => wp_unslash( $_POST['single_redirect'] ?? '' ),
-					'archive_slug'    => wp_unslash( $_POST['archive_slug'] ?? '' ),
 				)
 			);
 
@@ -151,7 +150,6 @@ class LC_Event_Calendar_Admin_Pages {
 					'color' => wp_unslash( $_POST['color'] ?? '' ),
 					'single_pages'    => ! empty( $_POST['single_pages'] ),
 					'single_redirect' => wp_unslash( $_POST['single_redirect'] ?? '' ),
-					'archive_slug'    => wp_unslash( $_POST['archive_slug'] ?? '' ),
 				)
 			);
 
@@ -546,7 +544,6 @@ class LC_Event_Calendar_Admin_Pages {
 		$color    = $type['color'] ?? '#2563EB';
 		$pages    = ! isset( $type['single_pages'] ) || (bool) $type['single_pages'];
 		$redirect = $type['single_redirect'] ?? '';
-		$archive  = $type['archive_slug'] ?? '';
 		$form_id  = $is_edit ? 'lc-type-form-' . $post_type : 'lc-type-form-new';
 		?>
 		<form method="post" id="<?php echo esc_attr( $form_id ); ?>">
@@ -579,27 +576,20 @@ class LC_Event_Calendar_Admin_Pages {
 					<td><input type="color" name="color" value="<?php echo esc_attr( $color ); ?>" /></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="<?php echo esc_attr( $form_id ); ?>-archive"><?php esc_html_e( 'Listing page address', 'lc-event-calendar' ); ?></label></th>
-					<td>
-						<code><?php echo esc_html( home_url( '/' ) ); ?></code><input type="text" id="<?php echo esc_attr( $form_id ); ?>-archive" name="archive_slug" value="<?php echo esc_attr( $archive ); ?>" placeholder="<?php echo esc_attr( $is_edit ? $post_type : 'workshops' ); ?>" style="width:14em;" /><code>/</code>
-						<p class="description"><?php esc_html_e( 'The page that lists every post of this type, which an Elementor Theme Builder template set to "[Type] archive" designs. Leave blank to use the slug. Fill in to move it, e.g. "workshops" for /workshops/. If an ordinary page already uses that address, this listing takes its place, so give that page a new address.', 'lc-event-calendar' ); ?></p>
-					</td>
-				</tr>
-				<tr>
 					<th scope="row"><?php esc_html_e( 'Individual pages', 'lc-event-calendar' ); ?></th>
 					<td>
 						<label>
 							<input type="checkbox" name="single_pages" value="1" class="lc-type-single-pages" <?php checked( $pages ); ?> />
 							<?php esc_html_e( 'Each post of this type has its own page', 'lc-event-calendar' ); ?>
 						</label>
-						<p class="description"><?php esc_html_e( 'Untick this if these posts are only ever shown together on one page. Every address under this type\'s slug (each post\'s own page, anything after it, and the type\'s archive) then redirects to the address below, and the type is left out of site search and sitemaps.', 'lc-event-calendar' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Untick this if these posts are only ever shown together on one listing page. That listing then moves to the plural address automatically (e.g. a "workshop" type lists at /workshops/, where an Elementor "Workshops archive" template shows it), every other address under the slug redirects there, and the type is left out of site search and sitemaps.', 'lc-event-calendar' ); ?></p>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="<?php echo esc_attr( $form_id ); ?>-redirect"><?php esc_html_e( 'Redirect to', 'lc-event-calendar' ); ?></label></th>
 					<td>
-						<input type="url" id="<?php echo esc_attr( $form_id ); ?>-redirect" name="single_redirect" value="<?php echo esc_attr( $redirect ); ?>" class="regular-text lc-type-single-redirect" placeholder="<?php echo esc_attr( home_url( '/workshops/' ) ); ?>" />
-						<p class="description"><?php esc_html_e( 'Where visitors go instead, e.g. your shared Workshops page. Calendar entries link here too. Left blank, the listing page above is used if it has its own address, then the Calendar links address from Settings > Integrations, then the home page.', 'lc-event-calendar' ); ?></p>
+						<input type="url" id="<?php echo esc_attr( $form_id ); ?>-redirect" name="single_redirect" value="<?php echo esc_attr( $redirect ); ?>" class="regular-text lc-type-single-redirect" placeholder="<?php esc_attr_e( 'Blank = the listing page', 'lc-event-calendar' ); ?>" />
+						<p class="description"><?php esc_html_e( 'Optional. Leave blank to send visitors (and calendar entries) to the listing page. Fill in only to send them somewhere else.', 'lc-event-calendar' ); ?></p>
 					</td>
 				</tr>
 			</table>

@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *       'color' => '#2563EB',   // its calendar accent colour
  *       'single_pages'    => true, // (since 2.3.7) whether each post has its own page
  *       'single_redirect' => '',   // (since 2.3.7) where visitors go when it doesn't
- *       'archive_slug'    => '',   // (since 2.3.7) the listing page's address, e.g.
- *                                  // 'workshops' for /workshops/; blank = the type's slug
+ *       'archive_slug'    => '',   // (since 2.3.7) optional listing page address
+ *                                  // override, set in code only; see listing_slug()
  *   )
  * The last two are handled by class-single-pages.php.
  * keyed by its own staff-chosen slug (a plain, top-level post type name -
@@ -314,11 +314,10 @@ class LC_Event_Calendar_Event_Types {
 			// A type with individual pages switched off is kept out of the
 			// site's own search; its addresses redirect (class-single-pages.php).
 			'exclude_from_search' => isset( $type['single_pages'] ) && ! $type['single_pages'],
-			// The type's listing page ("archive"). Its address defaults to the
-			// type's own slug (/workshop/); 'archive_slug' moves it, e.g. to
-			// /workshops/ so an existing Elementor "Workshops archive" template
-			// keeps showing at the address a site already uses.
-			'has_archive'  => ! empty( $type['archive_slug'] ) ? $type['archive_slug'] : true,
+			// The type's listing page ("archive"), at the type's own slug
+			// (/workshop/) - or, for a type with individual pages switched
+			// off, automatically at the plural (/workshops/), see listing_slug().
+			'has_archive'  => self::listing_slug( $post_type, $type ) ?: true,
 			'show_in_rest' => true,
 			'rest_base'    => $post_type,
 			'menu_icon'    => 'dashicons-calendar-alt',
@@ -471,6 +470,8 @@ class LC_Event_Calendar_Event_Types {
 			return new WP_Error( 'lc_event_calendar_unknown_type', __( 'That event type no longer exists.', 'lc-event-calendar' ) );
 		}
 
+		$old_archive = self::listing_slug( $post_type, $types[ $post_type ] );
+
 		if ( ! empty( $data['label'] ) ) {
 			$types[ $post_type ]['label'] = sanitize_text_field( $data['label'] );
 		}
@@ -487,8 +488,6 @@ class LC_Event_Calendar_Event_Types {
 			$types[ $post_type ]['single_redirect'] = esc_url_raw( trim( (string) $data['single_redirect'] ) );
 		}
 
-		$old_archive = $types[ $post_type ]['archive_slug'] ?? '';
-
 		if ( isset( $data['archive_slug'] ) ) {
 			$types[ $post_type ]['archive_slug'] = self::sanitize_archive_slug( $data['archive_slug'], $post_type );
 		}
@@ -498,7 +497,7 @@ class LC_Event_Calendar_Event_Types {
 		// A new listing page address needs new rewrite rules. The post type
 		// was registered with the old address earlier in this request, so
 		// register it again with the new one before flushing.
-		if ( ( $types[ $post_type ]['archive_slug'] ?? '' ) !== $old_archive ) {
+		if ( self::listing_slug( $post_type, $types[ $post_type ] ) !== $old_archive ) {
 			if ( post_type_exists( $post_type ) ) {
 				unregister_post_type( $post_type ); // also drops its old rewrite rules
 			}
@@ -641,6 +640,37 @@ class LC_Event_Calendar_Event_Types {
 		}
 
 		return self::MODE_ONE_TIME;
+	}
+
+	/**
+	 * Where a type's listing (archive) page lives, as a single URL segment,
+	 * or '' for WordPress's default (the type's own slug, /workshop/).
+	 *
+	 * A type with individual pages switched off gets its listing at the
+	 * plural automatically ('workshop' gives /workshops/), with nothing to
+	 * set up: that's where an ACF post type's archive usually lived, so an
+	 * existing Elementor "[Type] archive" template keeps showing at the
+	 * same address. A slug already ending in "s" stays as it is. An
+	 * 'archive_slug' stored on the type overrides this.
+	 */
+	public static function listing_slug( $post_type, array $type = null ) {
+		$type = null === $type ? self::get_type( $post_type ) : $type;
+
+		if ( ! empty( $type['archive_slug'] ) ) {
+			return $type['archive_slug'];
+		}
+
+		if ( ! isset( $type['single_pages'] ) || $type['single_pages'] ) {
+			return '';
+		}
+
+		if ( 's' === substr( $post_type, -1 ) ) {
+			return '';
+		}
+
+		return 'y' === substr( $post_type, -1 ) && ! in_array( substr( $post_type, -2, 1 ), array( 'a', 'e', 'i', 'o', 'u' ), true )
+			? substr( $post_type, 0, -1 ) . 'ies'
+			: $post_type . 's';
 	}
 
 	/**

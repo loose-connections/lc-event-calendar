@@ -14,10 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     /workshop/name/, /workshop/name/anything/, an old or deleted post's
  *     address, and the type's own archive at /workshop/ - is sent to the
  *     type's "Redirect to" address with a permanent (301) redirect.
- *     The exception is a listing page given its own address on the Event
- *     Types screen (e.g. /workshops/): that's where the posts are listed,
- *     so it's left alone, shows every post (no paging), and is the default
- *     redirect target.
+ *     The exception is the type's listing page, which moves automatically
+ *     to the plural address (/workshops/, see
+ *     LC_Event_Calendar_Event_Types::listing_slug()): that's where the
+ *     posts are listed, so it's left alone, shows every post (no paging),
+ *     and is the default redirect target.
  *   - The type is left out of WordPress's own search, and out of the core,
  *     Yoast and Rank Math XML sitemaps.
  *   - Calendar entries link straight to the redirect address (unless
@@ -30,8 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * editor preview are never redirected.
  *
  * Stored on each event type as 'single_pages' (bool, default true) and
- * 'single_redirect' (URL). If no redirect address is set, the type's
- * Calendar links address is used, then the site's home page.
+ * 'single_redirect' (optional URL). If no redirect address is set, the
+ * type's listing page is used.
  */
 class LC_Event_Calendar_Single_Pages {
 
@@ -60,8 +61,9 @@ class LC_Event_Calendar_Single_Pages {
 			return $type['single_redirect'];
 		}
 
-		if ( ! empty( $type['archive_slug'] ) ) {
-			return home_url( '/' . $type['archive_slug'] . '/' );
+		$listing = get_post_type_archive_link( $post_type );
+		if ( $listing ) {
+			return $listing;
 		}
 
 		if ( class_exists( 'LC_Event_Calendar_Integrations' ) ) {
@@ -147,7 +149,7 @@ class LC_Event_Calendar_Single_Pages {
 	public static function has_own_listing( $post_type ) {
 		$type = LC_Event_Calendar_Event_Types::get_type( $post_type );
 
-		return ! empty( $type['archive_slug'] );
+		return true; // with pages off, the listing is always kept (see listing_slug())
 	}
 
 	/**
