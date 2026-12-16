@@ -3,7 +3,7 @@
  * Plugin Name: LC Event Calendar
  * Plugin URI: https://www.looseconnections.uk
  * Description: A combined "What's On" calendar built around your own event types (month grid and list view), each with its own colour and either a one-time date or a recurring schedule. Built by Loose Connections.
- * Version: 2.3.10
+ * Version: 2.3.11
  * Requires PHP: 7.4
  * Requires at least: 6.0
  * Author: Loose Connections
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LC_EVENT_CALENDAR_VERSION', '2.3.10' );
+define( 'LC_EVENT_CALENDAR_VERSION', '2.3.11' );
 define( 'LC_EVENT_CALENDAR_FILE', __FILE__ );
 define( 'LC_EVENT_CALENDAR_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LC_EVENT_CALENDAR_URL', plugin_dir_url( __FILE__ ) );

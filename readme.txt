@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.10
+Stable tag: 2.3.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= Unreleased =
+= 2.3.11 =
 * One short description field for every post: lc_event_short_description, for one-time and recurring posts alike (recurring posts used lc_workshop_short_description). Existing descriptions are copied across automatically the first time wp-admin loads after updating, so Elementor's Post Custom Field tag can always use lc_event_short_description.
 
 = 2.3.10 =
