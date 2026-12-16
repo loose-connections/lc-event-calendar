@@ -29,6 +29,19 @@ class LC_Event_Calendar_Shortcodes {
 			array(),
 			LC_EVENT_CALENDAR_VERSION
 		);
+
+		// Calendar Customizer > Date & Time > "Match the surrounding text":
+		// the same inherit rules shortcodes.css applies inside Elementor
+		// widgets, applied everywhere.
+		$settings = LC_Event_Calendar_Customizer::get_settings();
+		if ( 'inherit' === ( $settings['shortcode_style'] ?? 'plugin' ) ) {
+			wp_add_inline_style(
+				'lc-event-calendar-shortcodes',
+				':is(.lc-next-date-block, .lc-schedule-summary) { margin: 0; }'
+				. ':is(.lc-next-date-block, .lc-schedule-summary) :is(.lc-day-line, .lc-time-line, .lc-range) { color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; line-height: inherit; }'
+				. ':is(.lc-next-date-block, .lc-schedule-summary) :is(.lc-time-line, .lc-range) { font-size: 0.85em; opacity: 0.85; }'
+			);
+		}
 	}
 
 	/**

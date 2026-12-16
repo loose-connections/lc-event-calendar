@@ -50,6 +50,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 == Changelog ==
 
 = Unreleased =
+* New: Calendar Customizer > Date & Time > "Date shortcode styling": keep the plugin's own style (default) or match the surrounding text everywhere.
 * [lc_next_date] and [lc_schedule_rule] placed inside an Elementor widget's own text (an icon box title or description, a heading, an icon list item, a button), e.g. through the Shortcode dynamic tag, now take on that widget's colour and font instead of the plugin's own. Their wrapper is now a <span> shown as a block, so it also works inside paragraphs.
 
 = 2.3.9 =

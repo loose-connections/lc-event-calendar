@@ -185,6 +185,7 @@ class LC_Event_Calendar_Admin_Pages {
 				'show_hover_date'    => ! empty( $_POST['show_hover_date'] ),
 				'excerpt_lines'      => wp_unslash( $_POST['excerpt_lines'] ?? 3 ),
 				'font_size'          => wp_unslash( $_POST['font_size'] ?? 'medium' ),
+				'shortcode_style'    => wp_unslash( $_POST['shortcode_style'] ?? 'plugin' ),
 				'date_style'         => wp_unslash( $_POST['date_style'] ?? 'd_month_y' ),
 				'time_style'         => wp_unslash( $_POST['time_style'] ?? '12h' ),
 			)
@@ -770,6 +771,14 @@ class LC_Event_Calendar_Admin_Pages {
 								<?php foreach ( LC_Event_Calendar_Customizer::TIME_STYLES as $style_key => $php_format ) : ?>
 									<label><input type="radio" name="time_style" value="<?php echo esc_attr( $style_key ); ?>" <?php checked( $settings['time_style'], $style_key ); ?> /> <?php echo esc_html( date_i18n( $php_format, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $php_format ); ?>)</code></label><br />
 								<?php endforeach; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Date shortcode styling', 'lc-event-calendar' ); ?></th>
+							<td>
+								<label><input type="radio" name="shortcode_style" value="plugin" <?php checked( $settings['shortcode_style'] ?? 'plugin', 'plugin' ); ?> /> <?php esc_html_e( 'The plugin\'s own style: bold date, smaller time underneath, in the calendar\'s text colour', 'lc-event-calendar' ); ?></label><br />
+								<label><input type="radio" name="shortcode_style" value="inherit" <?php checked( $settings['shortcode_style'] ?? 'plugin', 'inherit' ); ?> /> <?php esc_html_e( 'Match the surrounding text: the colour and font of wherever the shortcode is placed', 'lc-event-calendar' ); ?></label>
+								<p class="description"><?php esc_html_e( 'For [lc_next_date] and [lc_schedule_rule]. Inside an Elementor icon box, heading, icon list or button they always match that widget, whichever you choose here.', 'lc-event-calendar' ); ?></p>
 							</td>
 						</tr>
 					</table>
