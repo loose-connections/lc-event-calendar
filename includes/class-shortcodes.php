@@ -18,6 +18,7 @@ class LC_Event_Calendar_Shortcodes {
 		add_shortcode( 'lc_next_date', array( __CLASS__, 'next_date' ) );
 		add_shortcode( 'lc_upcoming_dates', array( __CLASS__, 'upcoming_dates' ) );
 		add_shortcode( 'lc_upcoming_events', array( __CLASS__, 'upcoming_dates' ) );
+		add_shortcode( 'lc_location', array( __CLASS__, 'location' ) );
 		add_shortcode( 'lc_calendar_variables', array( __CLASS__, 'calendar_variables' ) );
 	}
 
@@ -28,6 +29,77 @@ class LC_Event_Calendar_Shortcodes {
 			array(),
 			LC_EVENT_CALENDAR_VERSION
 		);
+	}
+
+	/**
+	 * [lc_location] - the post's Location tab, as plain text that takes on
+	 * the styling of whatever it sits in (e.g. an Elementor icon box title
+	 * via the Shortcode dynamic tag).
+	 *
+	 *   show="all"     (default) venue, then address on the next line
+	 *   show="venue"   the venue name ("Online" for an online event)
+	 *   show="address" the address (nothing for an online event)
+	 *   show="website" the venue website, as a link
+	 *   show="link"    an online event's meeting link, as a link
+	 *
+	 * Outputs nothing when the chosen part is empty.
+	 */
+	public static function location( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'post_id' => get_the_ID(),
+				'show'    => 'all',
+				'text'    => '',
+			),
+			$atts
+		);
+
+		$post_id = (int) $atts['post_id'];
+
+		if ( ! $post_id ) {
+			return '';
+		}
+
+		$type    = (string) get_post_meta( $post_id, 'lc_event_location_type', true );
+		$venue   = trim( (string) get_post_meta( $post_id, 'lc_event_location_venue', true ) );
+		$address = trim( (string) get_post_meta( $post_id, 'lc_event_location_address', true ) );
+
+		// No location type ever saved: physical if a venue or address is
+		// filled in (e.g. imported), otherwise there's no location to show.
+		if ( '' === $type ) {
+			if ( '' === $venue && '' === $address ) {
+				return '';
+			}
+			$type = 'physical';
+		}
+
+		$online = 'physical' !== $type;
+
+		switch ( $atts['show'] ) {
+			case 'venue':
+				$text = $online ? __( 'Online', 'lc-event-calendar' ) : $venue;
+				return '' === $text ? '' : '<span class="lc-location lc-location--venue">' . esc_html( $text ) . '</span>';
+
+			case 'address':
+				return ( $online || '' === $address ) ? '' : '<span class="lc-location lc-location--address">' . nl2br( esc_html( $address ) ) . '</span>';
+
+			case 'website':
+			case 'link':
+				$key = 'website' === $atts['show'] ? 'lc_event_location_venue_website' : 'lc_event_location_meeting_link';
+				$url = (string) get_post_meta( $post_id, $key, true );
+				if ( '' === $url || ( 'link' === $atts['show'] && ! $online ) ) {
+					return '';
+				}
+				$label = '' !== $atts['text'] ? $atts['text'] : ( 'link' === $atts['show'] ? __( 'Join online', 'lc-event-calendar' ) : preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $url ) ) );
+				return '<a class="lc-location lc-location--' . esc_attr( $atts['show'] ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $label ) . '</a>';
+
+			default:
+				if ( $online ) {
+					return '<span class="lc-location">' . esc_html__( 'Online', 'lc-event-calendar' ) . '</span>';
+				}
+				$parts = array_filter( array( esc_html( $venue ), nl2br( esc_html( $address ) ) ) );
+				return $parts ? '<span class="lc-location">' . implode( '<br />', $parts ) . '</span>' : '';
+		}
 	}
 
 	/**
@@ -251,6 +323,7 @@ class LC_Event_Calendar_Shortcodes {
 					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code>, <code>show</code> (<code>both</code> / <code>start</code> / <code>end</code>)</td><td><?php esc_html_e( 'Just the single next upcoming date. An event ending on a later day shows as a range. show="start" or show="end" gives only the start or end date and time, to place them separately.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_dates]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'A full boxed list of upcoming dates.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_events]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'Identical to lc_upcoming_dates - a separate tag name so it can be used independently.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_location]</code></td><td><code>post_id</code>, <code>show</code> (<code>all</code> / <code>venue</code> / <code>address</code> / <code>website</code> / <code>link</code>), <code>text</code></td><td><?php esc_html_e( 'The event\'s Location tab as plain text: venue and address by default, or one part with show="...". Online events show "Online"; show="link" gives the meeting link.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_calendar_variables]</code></td><td>&#8212;</td><td><?php esc_html_e( 'This reference table.', 'lc-event-calendar' ); ?></td></tr>
 				</tbody>
 			</table>

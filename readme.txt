@@ -49,6 +49,10 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
+= Unreleased =
+* New: [lc_location] shortcode, showing the event's Location tab (venue, address, venue website or meeting link) as plain text.
+* Fix: the GitHub updater now includes 'version' in its answer, so WordPress's own update check records updates directly instead of relying on the fallback.
+
 = 2.3.8 =
 * New: Settings > Integrations tab (for sites moving off an older snippets-based build, generic for any site). Elementor date ordering by Query ID, "Upcoming" taxonomy auto-tagging (off by default; own taxonomy or an existing one), and a per-event-type calendar link override. See README.md "Site integrations".
 * New: "Individual pages" switch per event type (LC Calendar > Event Types). Switched off, every address under that type's slug (each post's page, anything after it, and the archive) redirects to a chosen address, the type drops out of site search and sitemaps, and calendar entries link straight there.
