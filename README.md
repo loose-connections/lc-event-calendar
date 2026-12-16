@@ -183,27 +183,17 @@ add_filter( 'lc_event_calendar_github_token', function () {
 Added for Sunshine International Arts (S.i.A.), whose old snippets-based "What's On" build this plugin replaces, but every option is generic, blank or off by default, and changes nothing on a site until someone fills it in. Everything here can also be done in code with a filter; a value saved on the page is applied through the same filter at priority 5, so a developer's own filter at the default priority 10 still runs afterwards and has the final say.
 
 - **Elementor date ordering.** Elementor's "Date" order on a Loop Grid/Carousel only ever means the publish date. List a Query ID (one per line or comma-separated, e.g. `start-date-order`), then type the same text into that widget's Query > Query ID field (not the CSS ID field under Advanced). The widget is then sorted by `lc_event_start_date`, earliest first. Recurring posts have no single start date; they stay in the widget and sort after the dated ones rather than disappearing. A leading `#` is stripped automatically. Filter: `lc_event_calendar_order_query_ids` (array of IDs).
-- **"Upcoming" tag.** Off by default. When on, every post of every event type carries an "upcoming" term while it still has a date to come: a one-time post until the end of its end date (or start date if it has no end date), a recurring post while it has any future session. Use it to filter a Loop Grid/Carousel to upcoming or past events. Either let the plugin register its own taxonomy (`lc_event_status`, term `upcoming`, attached to every event type), or point it at a taxonomy and term the site already has (S.i.A.: `event-status` / `upcoming`), in which case nothing new is registered. Re-checked on every save, by a daily cron, and for the whole site whenever these settings are saved or an ACF import runs. Filter: `lc_event_calendar_event_status` (array with `enabled`, `register`, `taxonomy`, `term`).
+- **"Upcoming" tag.** Off by default. When on, every post of every event type carries an "upcoming" term while it still has a date to come: a one-time post until the end of its end date (or start date if it has no end date), a recurring post while it has any future session. Use it to filter a Loop Grid/Carousel to upcoming or past events. Either let the plugin register its own taxonomy (`lc_event_status`, term `upcoming`, attached to every event type), or point it at a taxonomy and term the site already has (S.i.A.: `event-status` / `upcoming`), in which case nothing new is registered. Re-checked on every save, by a daily cron, and for the whole site whenever these settings are saved. Filter: `lc_event_calendar_event_status` (array with `enabled`, `register`, `taxonomy`, `term`).
 - **Calendar links.** Clicking a calendar entry opens that post's own page. A URL entered against an event type sends every entry of that type there instead (e.g. all Workshops to one shared Workshops page). Filter: `lc_event_calendar_event_url` (`$url, $post_id, $post_type`).
-- **Import from ACF fields.** A one-off, non-destructive copy for a site moving onto this plugin from an older Advanced Custom Fields build of the same calendar. See "Moving a site over from the ACF snippets build" below.
 
-### Moving a site over from the ACF snippets build
+### Moving a site over from an older ACF build
 
-Since 2.0.0 this plugin keeps every date in its own `lc_*` post meta and edits it through its own tabbed edit screen, so an older ACF build's data is copied across once rather than read in place (ACF stores repeaters and checkboxes in different shapes, and the edit screen saves in the plugin's own format).
+Since 2.0.0 this plugin keeps every date in its own `lc_*` post meta and edits it through its own tabbed edit screen, so an older ACF build's data is copied across once, not read in place (ACF stores repeaters and checkboxes in different shapes, and the edit screen saves in the plugin's own format). The plugin itself has no import tool; each site gets a small one-off snippet written for its own field names, run once and then deleted (S.i.A.'s is `sia-calendar-import.php`, kept with the client's handover rather than in this repository).
 
-1. If the old `event` / `workshop` post types are registered by ACF (ACF > Post Types), a theme or another plugin, switch that registration off first. Event Types refuses a slug another plugin already uses. Removing an ACF post type definition does not delete its posts.
-2. Under **LC Calendar > Event Types**, create one event type per old post type with exactly the same slug (`event`, `workshop`). The existing posts appear under it straight away.
-3. Under **Settings > Integrations > Import from ACF fields**, tick the types and click **Import from ACF**. Each post's ACF start/end dates, short description, schedule type, session dates, weekly days, monthly week/day, times and date range are copied into the plugin's own fields, and each post is marked one-time or recurring from whether it has a schedule type. The ACF values themselves are left untouched, so the old snippets keep working until they're removed. Running it again skips posts already set up in the plugin unless "Also overwrite" is ticked.
-4. Check a few events on the calendar and in their edit screens, then remove the old snippets.
-
-The ACF field names it reads default to S.i.A.'s un-prefixed names (`event_start_date`, `schedule_type`, `workshop_sessions` with sub-fields `session_start`/`session_end`, `recur_days`, and so on). A site whose names differ can change them with the `lc_event_calendar_import_field_map` filter, listing only the keys that differ:
-
-```php
-add_filter( 'lc_event_calendar_import_field_map', function ( $map ) {
-    $map['event_start_date'] = 'my_start_date';
-    return $map;
-} );
-```
+1. If the old post types are registered by ACF (ACF > Post Types), a theme or another plugin, switch that registration off first. Event Types refuses a slug another plugin already uses. Removing an ACF post type definition does not delete its posts.
+2. Under **LC Calendar > Event Types**, create one event type per old post type with exactly the same slug. The existing posts appear under it straight away.
+3. Run the site's import snippet. It should set `lc_schedule_mode` (`one_time` / `recurring`) on every post, plus the matching `lc_*` keys listed on **LC Calendar > Reference**; leave the original ACF values untouched so the old setup keeps working until it's removed.
+4. Check a few posts, then delete the snippet and the old ACF setup.
 
 ## Shortcodes reference
 
@@ -252,7 +242,7 @@ Every post's **Schedule** box starts with a One-time/Recurring choice (this is s
 ## Known gotchas (do not reintroduce)
 
 - **JS-in-PHP-string interpolation:** the original snippets-based build kept the calendar's JavaScript inside a PHP double-quoted string via `wp_add_inline_script()`, where a literal `$` followed by `{` or a variable-looking name would silently break the snippet through PHP variable interpolation. This plugin avoids that failure mode entirely by keeping the JS as a real static file (`assets/js/calendar.js`) with no PHP inside it at all; per-site values (the REST URL, colours) are passed in via `wp_localize_script()` instead. If this file is ever edited, there's simply no PHP-interpolation risk to worry about - but don't reintroduce inline `wp_add_inline_script()` PHP-string JS without the same caution.
-- **ACF import copies, it never remaps at read time:** every read site in this plugin uses its own `lc_*` meta keys and formats. Don't reintroduce a per-site field-name remapping layer (an earlier, never-released S.i.A. patch built against 1.1.0 had one); ACF stores repeaters as a row count plus `{repeater}_{i}_{sub_field}` rows and checkboxes as strings, so a remap would need format conversion at every read and the edit screen would still save in the plugin's own shape. Import once instead (`class-acf-import.php`).
+- **Old ACF data is copied once, never remapped at read time:** every read site in this plugin uses its own `lc_*` meta keys and formats. Don't reintroduce a per-site field-name remapping layer (an earlier, never-released S.i.A. patch built against 1.1.0 had one); ACF stores repeaters as a row count plus `{repeater}_{i}_{sub_field}` rows and checkboxes as strings, so a remap would need format conversion at every read and the edit screen would still save in the plugin's own shape. Copy once with a site-specific snippet instead (see "Moving a site over from an older ACF build").
 - **Elementor date ordering keeps recurring posts:** a plain `meta_key` + `orderby => meta_value` makes WP_Query require that key, silently dropping every recurring post (no `lc_event_start_date`). `class-elementor-order.php` uses a named EXISTS / NOT EXISTS clause and a `posts_orderby` tweak so undated posts sort last instead.
 - **FullCalendar v6 button spacing:** use `margin-inline-start`, not `margin-left`, when spacing toolbar buttons - FullCalendar v6 uses the logical CSS property for RTL support.
 - **Toggle button "jump" on click:** always give every button state (active and inactive) the same border width (`1px solid transparent` as baseline) so nothing shifts by a couple of pixels on click.
@@ -300,7 +290,6 @@ lc-event-calendar/
 │   ├── class-elementor-order.php      Sorts chosen Elementor Loop Grid/Carousel Query IDs by event start date
 │   ├── class-event-status.php         "Upcoming" taxonomy auto-tagging (own taxonomy or an existing one), save hook + daily cron
 │   ├── class-event-date-shortcodes.php  [lc_event_start_date] / [lc_event_end_date]
-│   ├── class-acf-import.php           One-off, non-destructive import from an older ACF build's field names
 │   ├── class-tickets-frontend.php     [lc_ticket_booking] - the public front-end booking form and its submission handling; since 2.3.1 also the Stripe "Pay Now with Card" redirect and the customer's return from Stripe
 │   └── class-mailer.php               (New in 2.3.1) Email delivery - Default/SMTP via phpmailer_init, plus direct API sending (SendGrid/Mailgun/Brevo/Postmark/SMTP2GO, since 2.3.2) via pre_wp_mail - and all three email templates (since 2.3.3): Payment Request (Stripe link or bank transfer details, decided automatically per event), Booking Confirmation and Payment Confirmation, all sent as HTML
 ├── assets/

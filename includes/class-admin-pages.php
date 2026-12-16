@@ -36,7 +36,6 @@ class LC_Event_Calendar_Admin_Pages {
 	const EMAIL_TEMPLATE_NONCE = 'lc_event_calendar_email_template_save';
 	const TEST_EMAIL_NONCE = 'lc_event_calendar_test_email';
 	const INTEGRATIONS_NONCE = 'lc_event_calendar_integrations_save';
-	const ACF_IMPORT_NONCE = 'lc_event_calendar_acf_import';
 
 	private static $preview_hook = '';
 
@@ -118,10 +117,6 @@ class LC_Event_Calendar_Admin_Pages {
 
 		if ( isset( $_POST['lc_event_calendar_integrations_submit'] ) ) {
 			self::handle_integrations_post();
-		}
-
-		if ( isset( $_POST['lc_event_calendar_acf_import_submit'] ) ) {
-			self::handle_acf_import_post();
 		}
 
 		if ( isset( $_GET['lc_send_test_email'] ) ) {
@@ -374,29 +369,6 @@ class LC_Event_Calendar_Admin_Pages {
 		exit;
 	}
 
-	private static function handle_acf_import_post() {
-		check_admin_referer( self::ACF_IMPORT_NONCE, self::ACF_IMPORT_NONCE . '_nonce' );
-
-		$post_types = array_map( 'sanitize_key', (array) wp_unslash( $_POST['lc_import_post_types'] ?? array() ) );
-		$result     = LC_Event_Calendar_ACF_Import::run( $post_types, ! empty( $_POST['lc_import_overwrite'] ) );
-
-		LC_Event_Calendar_Event_Status::resync_all();
-
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'lc_notice'   => 'acf_imported',
-					'lc_tab'      => 'integrations',
-					'lc_imported' => $result['imported'],
-					'lc_skipped'  => $result['skipped_existing'],
-					'lc_empty'    => $result['skipped_empty'],
-				),
-				admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' )
-			)
-		);
-		exit;
-	}
-
 	private static function handle_test_email() {
 		check_admin_referer( self::TEST_EMAIL_NONCE );
 
@@ -415,22 +387,6 @@ class LC_Event_Calendar_Admin_Pages {
 		}
 
 		$notice = sanitize_text_field( wp_unslash( $_GET['lc_notice'] ) );
-
-		if ( 'acf_imported' === $notice ) {
-			printf(
-				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-				esc_html(
-					sprintf(
-						/* translators: 1: posts imported, 2: posts skipped as already set up, 3: posts with no ACF dates */
-						__( 'ACF import finished: %1$d imported, %2$d skipped (already set up in this plugin), %3$d skipped (no ACF dates found).', 'lc-event-calendar' ),
-						absint( $_GET['lc_imported'] ?? 0 ),
-						absint( $_GET['lc_skipped'] ?? 0 ),
-						absint( $_GET['lc_empty'] ?? 0 )
-					)
-				)
-			);
-			return;
-		}
 
 		$messages = array(
 			'created'          => array( 'success', __( 'Event type created.', 'lc-event-calendar' ) ),
@@ -1454,9 +1410,7 @@ class LC_Event_Calendar_Admin_Pages {
 	 * page-builder setup with no code snippet. Brought in for Sunshine
 	 * International Arts' move off its old snippets-based build; every
 	 * option is blank/off by default, so nothing changes on a site until
-	 * someone fills it in. Two separate forms: the settings themselves
-	 * (LC_Event_Calendar_Integrations) and the one-off ACF import
-	 * (LC_Event_Calendar_ACF_Import), which has nothing to store.
+	 * someone fills it in. Stored by LC_Event_Calendar_Integrations.
 	 */
 	private static function render_settings_integrations_tab() {
 		$settings = LC_Event_Calendar_Integrations::get_settings();
@@ -1527,44 +1481,6 @@ class LC_Event_Calendar_Admin_Pages {
 
 			<p class="submit"><button type="submit" name="lc_event_calendar_integrations_submit" value="1" class="button button-primary"><?php esc_html_e( 'Save Integration Settings', 'lc-event-calendar' ); ?></button></p>
 		</form>
-
-		<hr />
-
-		<h2><?php esc_html_e( 'Import from ACF fields', 'lc-event-calendar' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'For a site moving onto this plugin from an older Advanced Custom Fields build of the same calendar. Copies each post\'s ACF dates, schedule and short description into this plugin\'s own fields. The ACF data itself is left untouched, so this is safe to run while the old setup is still live, and safe to run again.', 'lc-event-calendar' ); ?></p>
-		<?php if ( empty( $types ) ) : ?>
-			<p><?php esc_html_e( 'Create an event type whose slug matches the old post type (for example "event" or "workshop") first, then come back here.', 'lc-event-calendar' ); ?></p>
-		<?php else : ?>
-			<?php $summary = LC_Event_Calendar_ACF_Import::summary( array_keys( $types ) ); ?>
-			<form method="post">
-				<?php wp_nonce_field( self::ACF_IMPORT_NONCE, self::ACF_IMPORT_NONCE . '_nonce' ); ?>
-				<table class="widefat striped" style="max-width:720px;">
-					<thead>
-						<tr>
-							<th style="width:2em;"></th>
-							<th><?php esc_html_e( 'Event type', 'lc-event-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Posts', 'lc-event-calendar' ); ?></th>
-							<th><?php esc_html_e( 'With ACF dates', 'lc-event-calendar' ); ?></th>
-							<th><?php esc_html_e( 'Already set up here', 'lc-event-calendar' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
-						<?php foreach ( $types as $post_type => $type ) : ?>
-							<?php $row = $summary[ $post_type ]; ?>
-							<tr>
-								<td><input type="checkbox" name="lc_import_post_types[]" value="<?php echo esc_attr( $post_type ); ?>" <?php checked( $row['with_acf'] > 0 ); ?> /></td>
-								<td><?php echo esc_html( $type['label'] ?? $post_type ); ?> <code><?php echo esc_html( $post_type ); ?></code></td>
-								<td><?php echo esc_html( $row['total'] ); ?></td>
-								<td><?php echo esc_html( $row['with_acf'] ); ?></td>
-								<td><?php echo esc_html( $row['has_lc'] ); ?></td>
-							</tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-				<p><label><input type="checkbox" name="lc_import_overwrite" value="1" /> <?php esc_html_e( 'Also overwrite posts already set up in this plugin (replaces any dates edited here since the last import)', 'lc-event-calendar' ); ?></label></p>
-				<p class="submit"><button type="submit" name="lc_event_calendar_acf_import_submit" value="1" class="button"><?php esc_html_e( 'Import from ACF', 'lc-event-calendar' ); ?></button></p>
-			</form>
-		<?php endif; ?>
 
 		<script>
 		(function () {

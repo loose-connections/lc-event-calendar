@@ -281,7 +281,6 @@ class LC_Event_Calendar_Shortcodes {
 					<tr><td><code>lc_event_organizer_image</code></td><td><?php esc_html_e( 'Every post, Organizer tab', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Attachment ID, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_location_type</code></td><td><?php esc_html_e( 'Every post, Location tab', 'lc-event-calendar' ); ?></td><td><code>online</code> | <code>physical</code></td></tr>
 					<tr><td><code>lc_event_location_meeting_link</code></td><td><?php esc_html_e( 'Location tab, when Online', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'URL, optional (since 2.3.1)', 'lc-event-calendar' ); ?></td></tr>
-					<tr><td><code>_lc_event_calendar_imported_from_acf</code></td><td><?php esc_html_e( 'Posts brought in by Settings > Integrations > Import from ACF', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Date/time of the last import, for reference only', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_location_address</code> / <code>_venue</code> / <code>_venue_website</code></td><td><?php esc_html_e( 'Location tab, when Physical', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Address (optional), venue name, venue website', 'lc-event-calendar' ); ?></td></tr>
 				</tbody>
 			</table>

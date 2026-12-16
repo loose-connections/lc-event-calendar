@@ -28,7 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Kept in sync three ways: whenever a post is saved, a daily cron for
  * posts that quietly roll into the past, and a full resync whenever the
- * settings are saved or an ACF import runs (see resync_all()).
+ * settings are saved (see resync_all()). resync_all() is public, so a
+ * one-off data import can call it too.
  */
 class LC_Event_Calendar_Event_Status {
 
@@ -184,7 +185,7 @@ class LC_Event_Calendar_Event_Status {
 
 	/**
 	 * Re-checks every published post of every event type. Run by the daily
-	 * cron, and straight away whenever the Integrations settings are saved
+	 * or a one-off data import calls it, so switching this on tags the whole site
 	 * or an ACF import finishes, so switching this on tags the whole site
 	 * immediately rather than one post at a time as they're edited.
 	 */

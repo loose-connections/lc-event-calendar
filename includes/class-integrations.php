@@ -24,9 +24,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   'lc_event_calendar_order_query_ids'           array of Query IDs
  *   'lc_event_calendar_event_status'              array( enabled, taxonomy, term, register )
  *   'lc_event_calendar_event_url'                 ( $url, $post_id, $post_type )
- *
- * The one-off "Import from ACF" tool lives on the same tab but has no
- * stored settings of its own (see class-acf-import.php).
  */
 class LC_Event_Calendar_Integrations {
 

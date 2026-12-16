@@ -52,7 +52,6 @@ require_once LC_EVENT_CALENDAR_PATH . 'includes/class-integrations.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-status.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-elementor-order.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-date-shortcodes.php';
-require_once LC_EVENT_CALENDAR_PATH . 'includes/class-acf-import.php';
 
 /**
  * Main plugin bootstrap. Kept as a single class with static methods so
