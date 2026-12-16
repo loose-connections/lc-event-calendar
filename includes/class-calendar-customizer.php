@@ -117,10 +117,17 @@ class LC_Event_Calendar_Customizer {
 	 * calendar.js, but reads the same date_style/time_style settings).
 	 */
 	public static function date_format() {
-		$settings = self::get_settings();
-		$format   = self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
+		return 'l, ' . self::date_only_format();
+	}
 
-		return 'l, ' . $format;
+	/**
+	 * The chosen date_style on its own, without the weekday that
+	 * date_format() adds. Used by [lc_event_start_date] / [lc_event_end_date].
+	 */
+	public static function date_only_format() {
+		$settings = self::get_settings();
+
+		return self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
 	}
 
 	/**

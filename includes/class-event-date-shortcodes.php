@@ -5,13 +5,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * [lc_event_start_date] / [lc_event_end_date] - just the DATE part (no
- * time) of a one-time post's start/end date, e.g. "1 JUNE 2027", uppercase
- * with letter spacing.
+ * time) of a one-time post's start/end date, uppercase with letter spacing,
+ * in the date style chosen under Calendar Customizer > Date & Time (the
+ * same style the calendar and the other shortcodes use).
  *
  * Attributes:
  *   post_id - defaults to the current post, so it works inside a shared
  *             single template applied across every post of a type
- *   format  - a PHP date() format, default "j F Y"
+ *   format  - optional PHP date() format for a one-off override; left out,
+ *             the Calendar Customizer's date style is used
  *
  * Only one-time posts have a single start/end pair; on a recurring post
  * [lc_event_start_date] shows its next upcoming session's date instead,
@@ -39,7 +41,7 @@ class LC_Event_Calendar_Event_Date_Shortcodes {
 		$atts = shortcode_atts(
 			array(
 				'post_id' => get_the_ID(),
-				'format'  => 'j F Y',
+				'format'  => '',
 			),
 			$atts
 		);
@@ -66,7 +68,7 @@ class LC_Event_Calendar_Event_Date_Shortcodes {
 			return '';
 		}
 
-		$format = '' !== trim( (string) $atts['format'] ) ? (string) $atts['format'] : 'j F Y';
+		$format = '' !== trim( (string) $atts['format'] ) ? (string) $atts['format'] : LC_Event_Calendar_Customizer::date_only_format();
 		$label  = date_i18n( $format, (int) strtotime( $date->format( 'Y-m-d H:i:s' ) ) );
 
 		return self::style() . '<span class="lc-event-date lc-event-' . esc_attr( $which ) . '-date">' . esc_html( $label ) . '</span>';

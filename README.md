@@ -215,7 +215,7 @@ With **Redirect to** left blank, the type's Calendar links address is used, then
 | `[lc_next_date]` | On a single post page | Just the single next upcoming date, plain text (no box), same styling as `lc_schedule_rule` |
 | `[lc_upcoming_dates limit="6"]` | On a single post page | Full boxed list of every upcoming date, one by one. Works for one-time and any recurring schedule type |
 | `[lc_upcoming_events limit="6"]` | On a single post page | Functionally identical to `lc_upcoming_dates`, just a separate tag name so it can be used independently |
-| `[lc_event_start_date]` | On a single post page | Just the start date, no time, e.g. "1 JUNE 2027" (uppercase, letter-spaced). On a recurring post, its next upcoming date. Optional `format` (PHP date format, default `j F Y`). Colour: Calendar Customizer > Colours > "Start date shortcode" |
+| `[lc_event_start_date]` | On a single post page | Just the start date, no time, uppercase and letter-spaced, in the date style chosen under Calendar Customizer > Date & Time (e.g. "1 JUNE 2027"). On a recurring post, its next upcoming date. Optional `format` (a PHP date format) overrides the style for one shortcode. Colour: Calendar Customizer > Colours > "Start date shortcode" |
 | `[lc_event_end_date]` | On a single post page | Just the end date of a one-time post, no time, styled the same. Outputs nothing for recurring posts or a post with no end date. Colour: "End date shortcode" |
 | `[lc_calendar_variables]` | Anywhere (usually a private/staff-only page) | A reference table of every shortcode, your current event types, the CSS custom properties, and the post meta keys this plugin uses - the same content as **LC Calendar > Reference** in wp-admin |
 
