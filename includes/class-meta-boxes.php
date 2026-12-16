@@ -200,6 +200,10 @@ class LC_Event_Calendar_Meta_Boxes {
 			<label><input type="radio" name="lc_schedule_mode" value="one_time" class="lc-schedule-mode-radio" <?php checked( ! $is_recurring ); ?> /> <?php esc_html_e( 'One-time (a single start/end date)', 'lc-event-calendar' ); ?></label><br />
 			<label><input type="radio" name="lc_schedule_mode" value="recurring" class="lc-schedule-mode-radio" <?php checked( $is_recurring ); ?> /> <?php esc_html_e( 'Recurring (specific dates, weekly, or monthly)', 'lc-event-calendar' ); ?></label>
 		</p>
+		<p>
+			<label><input type="checkbox" name="lc_show_time" value="1" <?php checked( LC_Event_Calendar_Shortcodes::shows_time( $post->ID ) ); ?> /> <?php esc_html_e( 'Show times', 'lc-event-calendar' ); ?></label><br />
+			<span class="description"><?php esc_html_e( 'Untick to show this event\'s dates without times, in the date shortcodes and on the calendar. Times entered below are still kept and still decide the order.', 'lc-event-calendar' ); ?></span>
+		</p>
 
 		<div id="lc-one-time-section" <?php echo $is_recurring ? 'hidden' : ''; ?>>
 			<?php self::render_one_time_fields( $post ); ?>
@@ -417,6 +421,7 @@ class LC_Event_Calendar_Meta_Boxes {
 
 		$mode = ( 'recurring' === ( $_POST['lc_schedule_mode'] ?? '' ) ) ? LC_Event_Calendar_Event_Types::MODE_RECURRING : LC_Event_Calendar_Event_Types::MODE_ONE_TIME;
 		update_post_meta( $post_id, 'lc_schedule_mode', $mode );
+		update_post_meta( $post_id, 'lc_show_time', empty( $_POST['lc_show_time'] ) ? '0' : '1' );
 
 		$description = sanitize_textarea_field( wp_unslash( $_POST['lc_short_description'] ?? '' ) );
 

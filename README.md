@@ -206,6 +206,10 @@ Some sites only ever list a type's posts together, on one shared page, with no p
 
 With **Redirect to** left blank, the type's Calendar links address is used, then the home page. Ticking the box again restores normal pages straight away.
 
+## Showing dates without times
+
+Each post's Schedule tab has a **Show times** checkbox, ticked by default. Untick it for an event whose times don't matter to visitors: `[lc_next_date]`, `[lc_upcoming_dates]` / `[lc_upcoming_events]` and `[lc_schedule_rule]` then show dates only, and the calendar's hover tooltip leaves the time out. The times stay saved and still decide the order. Stored as `lc_show_time` (`0` hides; missing or `1` shows, so posts saved before this option keep their times).
+
 ## Shortcodes reference
 
 | Shortcode | Where to use | What it shows |

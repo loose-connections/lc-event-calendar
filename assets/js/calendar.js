@@ -94,6 +94,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (!event.start) {
 			return '';
 		}
+		if (event.extendedProps.showTime === false) {
+			return formatTooltipDate(event.start);
+		}
 		var label = formatTooltipDate(event.start) + ', ' + formatTooltipTime(event.start);
 		if (event.end) {
 			label += ' - ' + formatTooltipTime(event.end);

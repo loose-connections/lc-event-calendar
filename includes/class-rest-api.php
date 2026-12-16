@@ -135,6 +135,9 @@ class LC_Event_Calendar_REST {
 			$has_page = LC_Event_Calendar_Single_Pages::has_pages( $post_type );
 			for ( $i = $first, $n = count( $events ); $i < $n; $i++ ) {
 				$events[ $i ]['hasPage'] = $has_page;
+				// "Show times" on the post's Schedule tab: the hover
+				// tooltip leaves the time out when this is false.
+				$events[ $i ]['showTime'] = empty( $events[ $i ]['postId'] ) || LC_Event_Calendar_Shortcodes::shows_time( $events[ $i ]['postId'] );
 			}
 		}
 

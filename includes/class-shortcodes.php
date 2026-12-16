@@ -31,6 +31,15 @@ class LC_Event_Calendar_Shortcodes {
 	}
 
 	/**
+	 * Whether a post's dates are shown with their times ("Show times" on
+	 * its Schedule tab, lc_show_time). On unless explicitly switched off,
+	 * so every post saved before this option existed keeps its times.
+	 */
+	public static function shows_time( $post_id ) {
+		return '0' !== (string) get_post_meta( $post_id, 'lc_show_time', true );
+	}
+
+	/**
 	 * [lc_schedule_rule] — the recurrence RULE only, e.g.
 	 * "Every Tuesday" / "2:00PM - 4:00PM" / "Running from 1 September 2026 to 31 December 2026"
 	 * Only produces output for workshops set to Repeats weekly or Repeats
@@ -58,7 +67,7 @@ class LC_Event_Calendar_Shortcodes {
 		}
 
 		$html  = '<div class="lc-schedule-summary"><span class="lc-day-line">' . esc_html( $summary['pattern'] ) . '</span>';
-		if ( $summary['time'] ) {
+		if ( $summary['time'] && self::shows_time( $post_id ) ) {
 			$html .= '<span class="lc-time-line">' . esc_html( $summary['time'] ) . '</span>';
 		}
 		if ( $summary['range'] ) {
@@ -104,7 +113,9 @@ class LC_Event_Calendar_Shortcodes {
 			$time_label .= ' - ' . self::format_time( $end->format( 'H:i:s' ) );
 		}
 
-		return '<div class="lc-next-date-block"><span class="lc-day-line">' . esc_html( $date_label ) . '</span><span class="lc-time-line">' . esc_html( $time_label ) . '</span></div>';
+		$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
+
+		return '<div class="lc-next-date-block"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</div>';
 	}
 
 	/**
@@ -137,7 +148,8 @@ class LC_Event_Calendar_Shortcodes {
 
 		$type_class = self::is_recurring_post( $post_id ) ? 'lc-upcoming-dates--workshop' : 'lc-upcoming-dates--event';
 
-		$html = '<ul class="lc-upcoming-dates ' . esc_attr( $type_class ) . '">';
+		$html      = '<ul class="lc-upcoming-dates ' . esc_attr( $type_class ) . '">';
+		$show_time = self::shows_time( $post_id );
 
 		foreach ( $sessions as $session ) {
 			$start = $session['start'];
@@ -150,7 +162,7 @@ class LC_Event_Calendar_Shortcodes {
 				$time_label .= ' - ' . self::format_time( $end->format( 'H:i:s' ) );
 			}
 
-			$html .= '<li><span class="lc-date">' . esc_html( $date_label ) . '</span><span class="lc-time">' . esc_html( $time_label ) . '</span></li>';
+			$html .= '<li><span class="lc-date">' . esc_html( $date_label ) . '</span>' . ( $show_time ? '<span class="lc-time">' . esc_html( $time_label ) . '</span>' : '' ) . '</li>';
 		}
 
 		$html .= '</ul>';
@@ -262,6 +274,7 @@ class LC_Event_Calendar_Shortcodes {
 			<table>
 				<thead><tr><th><?php esc_html_e( 'Meta key', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Used by', 'lc-event-calendar' ); ?></th><th><?php esc_html_e( 'Holds', 'lc-event-calendar' ); ?></th></tr></thead>
 				<tbody>
+					<tr><td><code>lc_show_time</code></td><td><?php esc_html_e( 'Every post', 'lc-event-calendar' ); ?></td><td><code>1</code> | <code>0</code> - <?php esc_html_e( '"Show times" on that post\'s Schedule tab; 0 hides times in the date shortcodes and on the calendar (missing = shown)', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_schedule_mode</code></td><td><?php esc_html_e( 'Every post', 'lc-event-calendar' ); ?></td><td><code>one_time</code> | <code>recurring</code> - <?php esc_html_e( 'set on that post\'s own Schedule box', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_start_date</code></td><td><?php esc_html_e( 'One-time posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'Start date/time, "Y-m-d H:i:s"', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>lc_event_end_date</code></td><td><?php esc_html_e( 'One-time posts', 'lc-event-calendar' ); ?></td><td><?php esc_html_e( 'End date/time, "Y-m-d H:i:s"', 'lc-event-calendar' ); ?></td></tr>
