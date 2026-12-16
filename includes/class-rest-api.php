@@ -126,7 +126,16 @@ class LC_Event_Calendar_REST {
 		$events = array();
 
 		foreach ( LC_Event_Calendar_Event_Types::get_types() as $post_type => $type ) {
+			$first = count( $events );
 			self::add_type_events( $events, $post_type, $type );
+
+			// Lets the calendar's click popup word its button to match:
+			// "View event page", or "Find out more" for a type whose
+			// individual pages are switched off (class-single-pages.php).
+			$has_page = LC_Event_Calendar_Single_Pages::has_pages( $post_type );
+			for ( $i = $first, $n = count( $events ); $i < $n; $i++ ) {
+				$events[ $i ]['hasPage'] = $has_page;
+			}
 		}
 
 		return rest_ensure_response( $events );

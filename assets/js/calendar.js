@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			var viewBtn = document.createElement('a');
 			viewBtn.href = viewUrl;
 			viewBtn.className = 'lc-event-choice-btn';
-			viewBtn.textContent = 'View event page';
+			viewBtn.textContent = event.extendedProps.hasPage === false ? 'Find out more' : 'View event page';
 			popup.appendChild(viewBtn);
 		}
 

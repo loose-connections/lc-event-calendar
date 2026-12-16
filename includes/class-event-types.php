@@ -15,7 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *       'label' => 'Carnival',  // what staff called it
  *       'mode'  => 'one_time',  // legacy only, see note below
  *       'color' => '#2563EB',   // its calendar accent colour
+ *       'single_pages'    => true, // (since 2.3.7) whether each post has its own page
+ *       'single_redirect' => '',   // (since 2.3.7) where visitors go when it doesn't
  *   )
+ * The last two are handled by class-single-pages.php.
  * keyed by its own staff-chosen slug (a plain, top-level post type name -
  * e.g. 'workshops', with no plugin prefix), all stored together under one
  * option so there is a single source of truth the admin pages, meta
@@ -306,6 +309,9 @@ class LC_Event_Calendar_Event_Types {
 				'not_found'     => sprintf( /* translators: %s: plural event type name, lowercased */ __( 'No %s found', 'lc-event-calendar' ), strtolower( $plural ) ),
 			),
 			'public'       => true,
+			// A type with individual pages switched off is kept out of the
+			// site's own search; its addresses redirect (class-single-pages.php).
+			'exclude_from_search' => isset( $type['single_pages'] ) && ! $type['single_pages'],
 			'has_archive'  => true,
 			'show_in_rest' => true,
 			'rest_base'    => $post_type,
@@ -432,6 +438,8 @@ class LC_Event_Calendar_Event_Types {
 			'label' => $name,
 			'mode'  => $mode,
 			'color' => $color,
+			'single_pages'    => ! isset( $data['single_pages'] ) || (bool) $data['single_pages'],
+			'single_redirect' => esc_url_raw( trim( (string) ( $data['single_redirect'] ?? '' ) ) ),
 		);
 		update_option( self::OPTION_KEY, $types );
 
@@ -462,6 +470,14 @@ class LC_Event_Calendar_Event_Types {
 
 		if ( isset( $data['color'] ) ) {
 			$types[ $post_type ]['color'] = self::sanitize_color( $data['color'], $types[ $post_type ]['color'] ?? '#2563EB' );
+		}
+
+		if ( isset( $data['single_pages'] ) ) {
+			$types[ $post_type ]['single_pages'] = (bool) $data['single_pages'];
+		}
+
+		if ( isset( $data['single_redirect'] ) ) {
+			$types[ $post_type ]['single_redirect'] = esc_url_raw( trim( (string) $data['single_redirect'] ) );
 		}
 
 		update_option( self::OPTION_KEY, $types );

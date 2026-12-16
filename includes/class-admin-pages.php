@@ -136,6 +136,8 @@ class LC_Event_Calendar_Admin_Pages {
 					'label' => wp_unslash( $_POST['label'] ?? '' ),
 					'slug'  => wp_unslash( $_POST['slug'] ?? '' ),
 					'color' => wp_unslash( $_POST['color'] ?? '' ),
+					'single_pages'    => ! empty( $_POST['single_pages'] ),
+					'single_redirect' => wp_unslash( $_POST['single_redirect'] ?? '' ),
 				)
 			);
 
@@ -146,6 +148,8 @@ class LC_Event_Calendar_Admin_Pages {
 				array(
 					'label' => wp_unslash( $_POST['label'] ?? '' ),
 					'color' => wp_unslash( $_POST['color'] ?? '' ),
+					'single_pages'    => ! empty( $_POST['single_pages'] ),
+					'single_redirect' => wp_unslash( $_POST['single_redirect'] ?? '' ),
 				)
 			);
 
@@ -460,6 +464,7 @@ class LC_Event_Calendar_Admin_Pages {
 							<th><?php esc_html_e( 'Display Name', 'lc-event-calendar' ); ?></th>
 							<th><?php esc_html_e( 'Slug', 'lc-event-calendar' ); ?></th>
 							<th><?php esc_html_e( 'Colour', 'lc-event-calendar' ); ?></th>
+							<th><?php esc_html_e( 'Individual pages', 'lc-event-calendar' ); ?></th>
 							<th><?php esc_html_e( 'Posts', 'lc-event-calendar' ); ?></th>
 							<th><?php esc_html_e( 'Actions', 'lc-event-calendar' ); ?></th>
 						</tr>
@@ -468,13 +473,20 @@ class LC_Event_Calendar_Admin_Pages {
 						<?php foreach ( $types as $post_type => $type ) : ?>
 							<?php if ( $editing === $post_type ) : ?>
 								<tr>
-									<td colspan="5"><?php self::render_type_form( $post_type, $type ); ?></td>
+									<td colspan="6"><?php self::render_type_form( $post_type, $type ); ?></td>
 								</tr>
 							<?php else : ?>
 								<tr>
 									<td><strong><?php echo esc_html( $type['label'] ?? $post_type ); ?></strong></td>
 									<td><code><?php echo esc_html( $post_type ); ?></code></td>
 									<td><span style="display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid #ccc;background:<?php echo esc_attr( $type['color'] ?? '#2563EB' ); ?>;vertical-align:middle;"></span></td>
+									<td>
+										<?php if ( LC_Event_Calendar_Single_Pages::has_pages( $post_type ) ) : ?>
+											<?php esc_html_e( 'Yes', 'lc-event-calendar' ); ?>
+										<?php else : ?>
+											<?php esc_html_e( 'No, redirects to', 'lc-event-calendar' ); ?><br /><code><?php echo esc_html( LC_Event_Calendar_Single_Pages::redirect_url( $post_type ) ); ?></code>
+										<?php endif; ?>
+									</td>
 									<td><?php echo esc_html( LC_Event_Calendar_Event_Types::count_posts( $post_type ) ); ?></td>
 									<td>
 										<a href="<?php echo esc_url( add_query_arg( array( 'action' => 'edit', 'type' => $post_type ) ) ); ?>"><?php esc_html_e( 'Edit', 'lc-event-calendar' ); ?></a>
@@ -531,6 +543,8 @@ class LC_Event_Calendar_Admin_Pages {
 		$is_edit  = '' !== $post_type;
 		$label    = $type['label'] ?? '';
 		$color    = $type['color'] ?? '#2563EB';
+		$pages    = ! isset( $type['single_pages'] ) || (bool) $type['single_pages'];
+		$redirect = $type['single_redirect'] ?? '';
 		$form_id  = $is_edit ? 'lc-type-form-' . $post_type : 'lc-type-form-new';
 		?>
 		<form method="post" id="<?php echo esc_attr( $form_id ); ?>">
@@ -562,7 +576,35 @@ class LC_Event_Calendar_Admin_Pages {
 					<th scope="row"><label><?php esc_html_e( 'Colour', 'lc-event-calendar' ); ?></label></th>
 					<td><input type="color" name="color" value="<?php echo esc_attr( $color ); ?>" /></td>
 				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Individual pages', 'lc-event-calendar' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="single_pages" value="1" class="lc-type-single-pages" <?php checked( $pages ); ?> />
+							<?php esc_html_e( 'Each post of this type has its own page', 'lc-event-calendar' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Untick this if these posts are only ever shown together on one page. Every address under this type\'s slug (each post\'s own page, anything after it, and the type\'s archive) then redirects to the address below, and the type is left out of site search and sitemaps.', 'lc-event-calendar' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="<?php echo esc_attr( $form_id ); ?>-redirect"><?php esc_html_e( 'Redirect to', 'lc-event-calendar' ); ?></label></th>
+					<td>
+						<input type="url" id="<?php echo esc_attr( $form_id ); ?>-redirect" name="single_redirect" value="<?php echo esc_attr( $redirect ); ?>" class="regular-text lc-type-single-redirect" placeholder="<?php echo esc_attr( home_url( '/workshops/' ) ); ?>" />
+						<p class="description"><?php esc_html_e( 'Where visitors go instead, e.g. your shared Workshops page. Calendar entries link here too. Left blank, the Calendar links address from Settings > Integrations is used, or else the home page.', 'lc-event-calendar' ); ?></p>
+					</td>
+				</tr>
 			</table>
+			<script>
+			(function () {
+				var form = document.getElementById(<?php echo wp_json_encode( $form_id ); ?>);
+				if (!form) { return; }
+				var box = form.querySelector('.lc-type-single-pages');
+				var url = form.querySelector('.lc-type-single-redirect');
+				function sync() { url.readOnly = box.checked; }
+				box.addEventListener('change', sync);
+				sync();
+			})();
+			</script>
 			<p>
 				<button type="submit" class="button button-primary"><?php echo $is_edit ? esc_html__( 'Save Changes', 'lc-event-calendar' ) : esc_html__( 'Create Event Type', 'lc-event-calendar' ); ?></button>
 				<?php if ( $is_edit ) : ?>

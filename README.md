@@ -41,7 +41,7 @@ This plugin is fully self-contained:
 
 Activating the plugin adds an **LC Calendar** menu in wp-admin. **Event Types** is the default page (what opens when you click the menu item itself); **Settings** sits at the bottom of the list:
 
-- **Event Types** - create, edit and delete event types, each with its own Display Name and Slug (the slug becomes the type's web address, e.g. `workshops` gives `/workshops/event-name/`; it's checked against WordPress's reserved names and 20-character limit, and can't be changed once created). Deleting a type asks whether to also permanently delete every post of that type and any images attached to them, or just leave them in place (invisible in wp-admin until a type with the same slug exists again). One-time vs recurring is not set here - see below.
+- **Event Types** - create, edit and delete event types, each with its own Display Name and Slug (the slug becomes the type's web address, e.g. `workshops` gives `/workshops/event-name/`; it's checked against WordPress's reserved names and 20-character limit, and can't be changed once created). Deleting a type asks whether to also permanently delete every post of that type and any images attached to them, or just leave them in place (invisible in wp-admin until a type with the same slug exists again). One-time vs recurring is not set here - see below. Each type also has an **Individual pages** switch, see "Event types without their own pages" below.
 - **Calendar Customizer** - organised into tabs: **Colours** (text, backgrounds, borders, button hover, today's-date accent), **Hover Tooltip** (show/hide the featured image, show/hide the date and time, how many lines the description is clamped to), **Sizes** (small/medium/large font-size preset for the calendar), and **Date & Time** (date style and 12/24-hour time style, used across the calendar and the date shortcodes).
 - **View Calendar** - a live preview of the `[lc_calendar]` shortcode using the current event types and settings, without needing to visit the front end.
 - **Reference** - every shortcode and its attributes, your current event types, the CSS custom properties a theme can hook into, and the post meta keys this plugin uses. The same content is available on the front end via `[lc_calendar_variables]`.
@@ -195,6 +195,17 @@ Since 2.0.0 this plugin keeps every date in its own `lc_*` post meta and edits i
 3. Run the site's import snippet. It should set `lc_schedule_mode` (`one_time` / `recurring`) on every post, plus the matching `lc_*` keys listed on **LC Calendar > Reference**; leave the original ACF values untouched so the old setup keeps working until it's removed.
 4. Check a few posts, then delete the snippet and the old ACF setup.
 
+## Event types without their own pages
+
+Some sites only ever list a type's posts together, on one shared page, with no page for each post (S.i.A.'s Workshops all live on `/workshops`). On **LC Calendar > Event Types**, edit the type, untick **Individual pages** and enter a **Redirect to** address. Then:
+
+- Every front-end address under that type's slug redirects there with a permanent (301) redirect: each post's own page, anything after it (`/workshop/name/anything/`), the address of an old or deleted post, the type's archive (`/workshop/`), and the plain `?workshop=name` form.
+- The type is left out of the site's own search and the WordPress, Yoast and Rank Math XML sitemaps.
+- Calendar entries link to the redirect address, and their click popup reads "Find out more" instead of "View event page". A Calendar links address on Settings > Integrations still takes priority for the calendar, if one is set.
+- Staff who can edit posts still see previews and Elementor's editor normally; a visitor can't get past the redirect by adding `?preview=true`.
+
+With **Redirect to** left blank, the type's Calendar links address is used, then the home page. Ticking the box again restores normal pages straight away.
+
 ## Shortcodes reference
 
 | Shortcode | Where to use | What it shows |
@@ -289,6 +300,7 @@ lc-event-calendar/
 │   ├── class-integrations.php         Settings > Integrations storage, applied through the lc_event_calendar_order_query_ids / _event_status / _event_url filters
 │   ├── class-elementor-order.php      Sorts chosen Elementor Loop Grid/Carousel Query IDs by event start date
 │   ├── class-event-status.php         "Upcoming" taxonomy auto-tagging (own taxonomy or an existing one), save hook + daily cron
+│   ├── class-single-pages.php         Per-type "Individual pages" switch: redirects, search/sitemap exclusion, calendar link
 │   ├── class-event-date-shortcodes.php  [lc_event_start_date] / [lc_event_end_date]
 │   ├── class-tickets-frontend.php     [lc_ticket_booking] - the public front-end booking form and its submission handling; since 2.3.1 also the Stripe "Pay Now with Card" redirect and the customer's return from Stripe
 │   └── class-mailer.php               (New in 2.3.1) Email delivery - Default/SMTP via phpmailer_init, plus direct API sending (SendGrid/Mailgun/Brevo/Postmark/SMTP2GO, since 2.3.2) via pre_wp_mail - and all three email templates (since 2.3.3): Payment Request (Stripe link or bank transfer details, decided automatically per event), Booking Confirmation and Payment Confirmation, all sent as HTML
