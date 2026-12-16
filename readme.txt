@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.9
+Stable tag: 2.3.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= Unreleased =
+= 2.3.10 =
 * New: Calendar Customizer > Date & Time > "Date shortcode styling": keep the plugin's own style (default) or match the surrounding text everywhere.
 * [lc_next_date] and [lc_schedule_rule] placed inside an Elementor widget's own text (an icon box title or description, a heading, an icon list item, a button), e.g. through the Shortcode dynamic tag, now take on that widget's colour and font instead of the plugin's own. Their wrapper is now a <span> shown as a block, so it also works inside paragraphs.
 
