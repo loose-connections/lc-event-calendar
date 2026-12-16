@@ -49,6 +49,9 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
+= Unreleased =
+* One short description field for every post: lc_event_short_description, for one-time and recurring posts alike (recurring posts used lc_workshop_short_description). Existing descriptions are copied across automatically the first time wp-admin loads after updating, so Elementor's Post Custom Field tag can always use lc_event_short_description.
+
 = 2.3.10 =
 * New: Calendar Customizer > Date & Time > "Date shortcode styling": keep the plugin's own style (default) or match the surrounding text everywhere.
 * [lc_next_date] and [lc_schedule_rule] placed inside an Elementor widget's own text (an icon box title or description, a heading, an icon list item, a button), e.g. through the Shortcode dynamic tag, now take on that widget's colour and font instead of the plugin's own. Their wrapper is now a <span> shown as a block, so it also works inside paragraphs.

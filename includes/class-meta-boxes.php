@@ -162,15 +162,13 @@ class LC_Event_Calendar_Meta_Boxes {
 	 * "Details" box - just the short description, whichever mode the post
 	 * is currently in. Which of the two legacy meta keys it reads from/
 	 * saves to depends on the post's current Schedule mode (see save()) -
-	 * both keys are kept so switching a post's mode and back doesn't lose
-	 * either description.
+	 * since 2.3.11 every post uses lc_event_short_description, whatever its
+	 * schedule (see LC_Event_Calendar_Event_Types::short_description()).
 	 */
 	public static function render_details_box( $post ) {
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD );
 
-		$mode     = LC_Event_Calendar_Event_Types::get_schedule_mode( $post->ID );
-		$desc_key = ( LC_Event_Calendar_Event_Types::MODE_RECURRING === $mode ) ? 'lc_workshop_short_description' : 'lc_event_short_description';
-		$desc     = get_post_meta( $post->ID, $desc_key, true );
+		$desc = LC_Event_Calendar_Event_Types::short_description( $post->ID );
 		?>
 		<table class="form-table lc-meta-table">
 			<tr>
@@ -425,11 +423,15 @@ class LC_Event_Calendar_Meta_Boxes {
 
 		$description = sanitize_textarea_field( wp_unslash( $_POST['lc_short_description'] ?? '' ) );
 
+		// One short description field for every post (since 2.3.11), one-time
+		// or recurring. The old recurring-only field is removed on save so a
+		// description cleared here can't reappear from it.
+		update_post_meta( $post_id, 'lc_event_short_description', $description );
+		delete_post_meta( $post_id, 'lc_workshop_short_description' );
+
 		if ( LC_Event_Calendar_Event_Types::MODE_RECURRING === $mode ) {
-			update_post_meta( $post_id, 'lc_workshop_short_description', $description );
 			self::save_recurring( $post_id );
 		} else {
-			update_post_meta( $post_id, 'lc_event_short_description', $description );
 			self::save_one_time( $post_id );
 		}
 	}

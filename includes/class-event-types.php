@@ -68,6 +68,7 @@ class LC_Event_Calendar_Event_Types {
 		// Priority 5: run before anything else on 'init' that expects
 		// these post types to already exist.
 		add_action( 'init', array( __CLASS__, 'register_post_types' ), 5 );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_merge_short_descriptions' ) );
 		add_filter( 'use_block_editor_for_post_type', array( __CLASS__, 'disable_block_editor' ), 10, 2 );
 		add_filter( 'manage_posts_columns', array( __CLASS__, 'add_admin_columns' ), 10, 2 );
 		add_action( 'manage_posts_custom_column', array( __CLASS__, 'render_admin_column' ), 10, 2 );
@@ -640,6 +641,57 @@ class LC_Event_Calendar_Event_Types {
 		}
 
 		return self::MODE_ONE_TIME;
+	}
+
+	/**
+	 * A post's short description. One field for every post since 2.3.11:
+	 * lc_event_short_description, whether the post is one-time or
+	 * recurring. Recurring posts used to keep theirs in
+	 * lc_workshop_short_description, which is still read as a fallback for
+	 * any post not yet moved over (see maybe_merge_short_descriptions()).
+	 */
+	public static function short_description( $post_id ) {
+		$desc = (string) get_post_meta( $post_id, 'lc_event_short_description', true );
+
+		if ( '' === trim( $desc ) ) {
+			$desc = (string) get_post_meta( $post_id, 'lc_workshop_short_description', true );
+		}
+
+		return $desc;
+	}
+
+	/**
+	 * One-off, the first time wp-admin loads after updating to 2.3.11:
+	 * copies every recurring post's old lc_workshop_short_description into
+	 * lc_event_short_description (where that's still empty), so Elementor
+	 * or anything else reading the one field finds every description. The
+	 * old value is left in place; saving the post removes it.
+	 */
+	public static function maybe_merge_short_descriptions() {
+		if ( get_option( 'lc_event_calendar_short_descriptions_merged' ) ) {
+			return;
+		}
+
+		$ids = get_posts(
+			array(
+				'post_type'      => array_keys( self::get_types() ) ?: 'any',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_key'       => 'lc_workshop_short_description', // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+
+		foreach ( $ids as $post_id ) {
+			$old = (string) get_post_meta( $post_id, 'lc_workshop_short_description', true );
+
+			if ( '' !== trim( $old ) && '' === trim( (string) get_post_meta( $post_id, 'lc_event_short_description', true ) ) ) {
+				update_post_meta( $post_id, 'lc_event_short_description', $old );
+			}
+		}
+
+		update_option( 'lc_event_calendar_short_descriptions_merged', 1, false );
 	}
 
 	/**

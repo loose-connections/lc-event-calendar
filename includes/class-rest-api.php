@@ -240,7 +240,7 @@ class LC_Event_Calendar_REST {
 			'editUrl'     => self::edit_url( $post->ID ),
 			'type'        => $post_type,
 			'color'       => $color,
-			'description' => self::clean_text( get_post_meta( $post->ID, 'lc_event_short_description', true ) ),
+			'description' => self::clean_text( LC_Event_Calendar_Event_Types::short_description( $post->ID ) ),
 			'image'       => get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null,
 		);
 	}
@@ -253,7 +253,7 @@ class LC_Event_Calendar_REST {
 		$url         = self::calendar_url( $post, $post_type );
 		$edit_url    = self::edit_url( $post->ID );
 		$schedule    = get_post_meta( $post->ID, 'lc_schedule_type', true );
-		$description = self::clean_text( get_post_meta( $post->ID, 'lc_workshop_short_description', true ) );
+		$description = self::clean_text( LC_Event_Calendar_Event_Types::short_description( $post->ID ) );
 		$image       = get_the_post_thumbnail_url( $post->ID, 'medium' ) ?: null;
 
 		if ( 'dates' === $schedule ) {
