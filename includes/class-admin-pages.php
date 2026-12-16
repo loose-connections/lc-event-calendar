@@ -189,7 +189,8 @@ class LC_Event_Calendar_Admin_Pages {
 				'font_size'          => wp_unslash( $_POST['font_size'] ?? 'medium' ),
 				'date_style'         => wp_unslash( $_POST['date_style'] ?? 'd_month_y' ),
 				'time_style'         => wp_unslash( $_POST['time_style'] ?? '12h' ),
-				'date_only_day'      => wp_unslash( $_POST['date_only_day'] ?? 'none' ),
+				'date_only_format'   => wp_unslash( $_POST['date_only_format'] ?? '' ),
+				'date_only_custom'   => wp_unslash( $_POST['date_only_custom'] ?? '' ),
 			)
 		);
 
@@ -785,20 +786,30 @@ class LC_Event_Calendar_Admin_Pages {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Day name in date-only shortcodes', 'lc-event-calendar' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Date-only shortcodes', 'lc-event-calendar' ); ?></th>
 							<td>
 								<?php
-								$day_labels = array(
-									'none'  => __( 'No day name', 'lc-event-calendar' ),
-									'full'  => __( 'Full day name', 'lc-event-calendar' ),
-									'short' => __( 'Short day name', 'lc-event-calendar' ),
-								);
-								$date_part  = LC_Event_Calendar_Customizer::DATE_STYLES[ $settings['date_style'] ] ?? 'j F Y';
+								$date_only_current = (string) $settings['date_only_format'];
+								$date_only_choices = LC_Event_Calendar_Customizer::date_only_choices();
+								$is_custom         = '' !== $date_only_current && ! in_array( $date_only_current, $date_only_choices, true );
 								?>
-								<?php foreach ( LC_Event_Calendar_Customizer::DAY_NAME_STYLES as $day_key => $day_format ) : ?>
-									<label><input type="radio" name="date_only_day" value="<?php echo esc_attr( $day_key ); ?>" <?php checked( $settings['date_only_day'], $day_key ); ?> /> <?php echo esc_html( $day_labels[ $day_key ] ); ?>: <?php echo esc_html( date_i18n( $day_format . $date_part, $example_ts ) ); ?></label><br />
-								<?php endforeach; ?>
-								<p class="description"><?php esc_html_e( 'For [lc_event_start_date] and [lc_event_end_date], which show just the date. They always use the date style above; this adds the day in front. One shortcode can override it with day="none", day="full" or day="short".', 'lc-event-calendar' ); ?></p>
+								<p class="description" style="margin-bottom:8px;"><?php esc_html_e( 'How [lc_event_start_date] and [lc_event_end_date] show a date on an event\'s own page. Choose any structure below.', 'lc-event-calendar' ); ?></p>
+								<label><input type="radio" name="date_only_format" value="" <?php checked( '' === $date_only_current ); ?> /> <?php esc_html_e( 'Same as the date style above', 'lc-event-calendar' ); ?></label><br />
+								<div style="columns:3 260px;margin:6px 0;">
+									<?php foreach ( $date_only_choices as $choice ) : ?>
+										<label style="display:block;break-inside:avoid;margin-bottom:4px;"><input type="radio" name="date_only_format" value="<?php echo esc_attr( $choice ); ?>" <?php checked( $date_only_current, $choice ); ?> /> <?php echo esc_html( date_i18n( $choice, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $choice ); ?>)</code></label>
+									<?php endforeach; ?>
+								</div>
+								<label><input type="radio" name="date_only_format" value="custom" class="lc-date-only-custom-radio" <?php checked( $is_custom ); ?> /> <?php esc_html_e( 'Custom PHP date format:', 'lc-event-calendar' ); ?></label>
+								<input type="text" name="date_only_custom" class="lc-date-only-custom" value="<?php echo esc_attr( $is_custom ? $date_only_current : '' ); ?>" placeholder="l jS F Y" style="width:12em;" />
+								<p class="description"><?php esc_html_e( 'Custom uses PHP date() letters, e.g. "l jS F Y" gives "Tuesday 1st June 2027". One shortcode can also use its own format with format="...".', 'lc-event-calendar' ); ?></p>
+								<script>
+								(function () {
+									var input = document.querySelector('.lc-date-only-custom');
+									var radio = document.querySelector('.lc-date-only-custom-radio');
+									if (input && radio) { input.addEventListener('focus', function () { radio.checked = true; }); }
+								})();
+								</script>
 							</td>
 						</tr>
 					</table>

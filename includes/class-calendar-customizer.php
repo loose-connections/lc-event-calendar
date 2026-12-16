@@ -44,15 +44,27 @@ class LC_Event_Calendar_Customizer {
 	);
 
 	/**
-	 * Day name options for the date-only shortcodes
-	 * ([lc_event_start_date] / [lc_event_end_date]), placed before the
-	 * chosen date style.
+	 * Day name prefixes combined with every DATE_STYLES entry to build the
+	 * list of structures offered for the date-only shortcodes
+	 * ([lc_event_start_date] / [lc_event_end_date]).
 	 */
-	const DAY_NAME_STYLES = array(
-		'none'  => '',      // 1 June 2027
-		'full'  => 'l, ',   // Tuesday, 1 June 2027
-		'short' => 'D, ',   // Tue, 1 June 2027
-	);
+	const DAY_NAME_PREFIXES = array( '', 'l, ', 'D, ' );
+
+	/**
+	 * Every structure offered for the date-only shortcodes: each date style
+	 * on its own, then with the full and short day name in front.
+	 */
+	public static function date_only_choices() {
+		$choices = array();
+
+		foreach ( self::DAY_NAME_PREFIXES as $prefix ) {
+			foreach ( self::DATE_STYLES as $format ) {
+				$choices[] = $prefix . $format;
+			}
+		}
+
+		return array_values( array_unique( $choices ) );
+	}
 
 	public static function defaults() {
 		return array(
@@ -70,7 +82,7 @@ class LC_Event_Calendar_Customizer {
 			'font_size'       => 'medium',
 			'date_style'      => 'd_month_y',
 			'time_style'      => '12h',
-			'date_only_day'   => 'none',
+			'date_only_format' => '',     // '' = same as date_style
 		);
 	}
 
@@ -117,8 +129,13 @@ class LC_Event_Calendar_Customizer {
 		$time_style              = sanitize_key( $data['time_style'] ?? $defaults['time_style'] );
 		$settings['time_style']  = array_key_exists( $time_style, self::TIME_STYLES ) ? $time_style : $defaults['time_style'];
 
-		$day_style                 = sanitize_key( $data['date_only_day'] ?? $defaults['date_only_day'] );
-		$settings['date_only_day'] = array_key_exists( $day_style, self::DAY_NAME_STYLES ) ? $day_style : $defaults['date_only_day'];
+		// '' (same as the date style), one of date_only_choices(), or a
+		// custom PHP date() format typed in by hand.
+		$date_only = sanitize_text_field( (string) ( $data['date_only_format'] ?? '' ) );
+		if ( 'custom' === $date_only ) {
+			$date_only = sanitize_text_field( (string) ( $data['date_only_custom'] ?? '' ) );
+		}
+		$settings['date_only_format'] = $date_only;
 
 		update_option( self::OPTION_KEY, $settings );
 
@@ -136,16 +153,18 @@ class LC_Event_Calendar_Customizer {
 	}
 
 	/**
-	 * The chosen date_style on its own, without the weekday that
-	 * date_format() adds. Used by [lc_event_start_date] / [lc_event_end_date],
-	 * with the day name chosen for them (date_only_day) in front, unless
-	 * $day overrides it ('none', 'full' or 'short').
+	 * The PHP date() format for [lc_event_start_date] / [lc_event_end_date]:
+	 * the structure chosen for them on the Date & Time tab, or (left on its
+	 * default) the main date style without the weekday date_format() adds.
 	 */
-	public static function date_only_format( $day = null ) {
+	public static function date_only_format() {
 		$settings = self::get_settings();
-		$day      = null !== $day && array_key_exists( $day, self::DAY_NAME_STYLES ) ? $day : $settings['date_only_day'];
 
-		return ( self::DAY_NAME_STYLES[ $day ] ?? '' ) . ( self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'] );
+		if ( '' !== trim( (string) $settings['date_only_format'] ) ) {
+			return $settings['date_only_format'];
+		}
+
+		return self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
 	}
 
 	/**
