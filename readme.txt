@@ -49,6 +49,9 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
+= Unreleased =
+* [lc_next_date] and [lc_schedule_rule] placed inside an Elementor widget's own text (an icon box title or description, a heading, an icon list item, a button), e.g. through the Shortcode dynamic tag, now take on that widget's colour and font instead of the plugin's own. Their wrapper is now a <span> shown as a block, so it also works inside paragraphs.
+
 = 2.3.9 =
 * New: [lc_location] shortcode, showing the event's Location tab (venue, address, venue website or meeting link) as plain text.
 * Fix: the GitHub updater now includes 'version' in its answer, so WordPress's own update check records updates directly instead of relying on the fallback.

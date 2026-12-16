@@ -138,14 +138,18 @@ class LC_Event_Calendar_Shortcodes {
 			return '';
 		}
 
-		$html  = '<div class="lc-schedule-summary"><span class="lc-day-line">' . esc_html( $summary['pattern'] ) . '</span>';
+		// A <span> (shown as a block by shortcodes.css), not a <div>: a <div>
+		// can't sit inside a paragraph, so inside e.g. an Elementor icon box
+		// description the browser would push it outside and the widget's
+		// own colour and font wouldn't apply.
+		$html  = '<span class="lc-schedule-summary"><span class="lc-day-line">' . esc_html( $summary['pattern'] ) . '</span>';
 		if ( $summary['time'] && self::shows_time( $post_id ) ) {
 			$html .= '<span class="lc-time-line">' . esc_html( $summary['time'] ) . '</span>';
 		}
 		if ( $summary['range'] ) {
 			$html .= '<span class="lc-range">' . esc_html( $summary['range'] ) . '</span>';
 		}
-		$html .= '</div>';
+		$html .= '</span>';
 
 		return $html;
 	}
@@ -189,7 +193,8 @@ class LC_Event_Calendar_Shortcodes {
 		$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
 		$class     = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
 
-		return '<div class="' . esc_attr( $class ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</div>';
+		// <span>, not <div>: see schedule_rule().
+		return '<span class="' . esc_attr( $class ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</span>';
 	}
 
 	/**

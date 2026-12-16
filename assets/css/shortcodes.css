@@ -5,6 +5,7 @@
 
 .lc-schedule-summary,
 .lc-next-date-block {
+	display: block;
 	margin-bottom: 12px;
 }
 
@@ -24,6 +25,30 @@
 	text-transform: uppercase;
 	color: #444444;
 	margin-top: 2px;
+}
+
+/* Placed inside an Elementor widget's own text (an icon box title or
+   description, a heading, an icon list item, a button), e.g. through the
+   Shortcode dynamic tag, the date takes on that widget's colour and font
+   instead of the plugin's own, so it matches the rest of the design. The
+   date and time stay on separate lines. */
+:is(.elementor-icon-box-title, .elementor-icon-box-description, .elementor-heading-title, .elementor-icon-list-text, .elementor-button-text) :is(.lc-next-date-block, .lc-schedule-summary) {
+	margin: 0;
+}
+
+:is(.elementor-icon-box-title, .elementor-icon-box-description, .elementor-heading-title, .elementor-icon-list-text, .elementor-button-text) :is(.lc-next-date-block, .lc-schedule-summary) :is(.lc-day-line, .lc-time-line, .lc-range) {
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	line-height: inherit;
+}
+
+:is(.elementor-icon-box-title, .elementor-icon-box-description, .elementor-heading-title, .elementor-icon-list-text, .elementor-button-text) :is(.lc-next-date-block, .lc-schedule-summary) :is(.lc-time-line, .lc-range) {
+	font-size: 0.85em;
+	opacity: 0.85;
 }
 
 .lc-schedule-summary .lc-range {
