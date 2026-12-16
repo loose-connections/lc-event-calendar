@@ -51,7 +51,6 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 = 2.3.7 =
 * New: Settings > Integrations tab (for sites moving off an older snippets-based build, generic for any site). Elementor date ordering by Query ID, "Upcoming" taxonomy auto-tagging (off by default; own taxonomy or an existing one), and a per-event-type calendar link override. See README.md "Site integrations".
-* New: [lc_event_start_date] and [lc_event_end_date] shortcodes (date only, no time), with their own colours under Calendar Customizer > Colours.
 * New: "Individual pages" switch per event type (LC Calendar > Event Types). Switched off, every address under that type's slug (each post's page, anything after it, and the archive) redirects to a chosen address, the type drops out of site search and sitemaps, and calendar entries link straight there.
 * New developer filters: lc_event_calendar_order_query_ids, lc_event_calendar_event_status, lc_event_calendar_event_url.
 * Settings page: saving a tab can now reopen that same tab (used by Integrations).

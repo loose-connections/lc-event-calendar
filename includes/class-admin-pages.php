@@ -179,8 +179,6 @@ class LC_Event_Calendar_Admin_Pages {
 				'border_color'       => wp_unslash( $_POST['border_color'] ?? '' ),
 				'hover_color'        => wp_unslash( $_POST['hover_color'] ?? '' ),
 				'accent_color'       => wp_unslash( $_POST['accent_color'] ?? '' ),
-				'date_start_color'   => wp_unslash( $_POST['date_start_color'] ?? '' ),
-				'date_end_color'     => wp_unslash( $_POST['date_end_color'] ?? '' ),
 				'today_tint_color'   => wp_unslash( $_POST['today_tint_color'] ?? '' ),
 				'today_tint_opacity' => wp_unslash( $_POST['today_tint_opacity'] ?? 8 ),
 				'show_image'         => ! empty( $_POST['show_image'] ),
@@ -189,8 +187,6 @@ class LC_Event_Calendar_Admin_Pages {
 				'font_size'          => wp_unslash( $_POST['font_size'] ?? 'medium' ),
 				'date_style'         => wp_unslash( $_POST['date_style'] ?? 'd_month_y' ),
 				'time_style'         => wp_unslash( $_POST['time_style'] ?? '12h' ),
-				'date_only_format'   => wp_unslash( $_POST['date_only_format'] ?? '' ),
-				'date_only_custom'   => wp_unslash( $_POST['date_only_custom'] ?? '' ),
 			)
 		);
 
@@ -703,16 +699,6 @@ class LC_Event_Calendar_Admin_Pages {
 								<p class="description"><?php esc_html_e( 'Pick a colour, then use the slider for how strong the wash on today\'s date should be.', 'lc-event-calendar' ); ?></p>
 							</td>
 						</tr>
-						<tr>
-							<th scope="row"><label for="date_start_color"><?php esc_html_e( 'Start date shortcode', 'lc-event-calendar' ); ?></label></th>
-							<td><input type="color" id="date_start_color" name="date_start_color" value="<?php echo esc_attr( $settings['date_start_color'] ); ?>" />
-							<p class="description"><?php esc_html_e( 'Text colour for [lc_event_start_date] on an event\'s own page.', 'lc-event-calendar' ); ?></p></td>
-						</tr>
-						<tr>
-							<th scope="row"><label for="date_end_color"><?php esc_html_e( 'End date shortcode', 'lc-event-calendar' ); ?></label></th>
-							<td><input type="color" id="date_end_color" name="date_end_color" value="<?php echo esc_attr( $settings['date_end_color'] ); ?>" />
-							<p class="description"><?php esc_html_e( 'Text colour for [lc_event_end_date] on an event\'s own page.', 'lc-event-calendar' ); ?></p></td>
-						</tr>
 					</table>
 				</div>
 
@@ -783,33 +769,6 @@ class LC_Event_Calendar_Admin_Pages {
 								<?php foreach ( LC_Event_Calendar_Customizer::TIME_STYLES as $style_key => $php_format ) : ?>
 									<label><input type="radio" name="time_style" value="<?php echo esc_attr( $style_key ); ?>" <?php checked( $settings['time_style'], $style_key ); ?> /> <?php echo esc_html( date_i18n( $php_format, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $php_format ); ?>)</code></label><br />
 								<?php endforeach; ?>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Date-only shortcodes', 'lc-event-calendar' ); ?></th>
-							<td>
-								<?php
-								$date_only_current = (string) $settings['date_only_format'];
-								$date_only_choices = LC_Event_Calendar_Customizer::date_only_choices();
-								$is_custom         = '' !== $date_only_current && ! in_array( $date_only_current, $date_only_choices, true );
-								?>
-								<p class="description" style="margin-bottom:8px;"><?php esc_html_e( 'How [lc_event_start_date] and [lc_event_end_date] show a date on an event\'s own page. Choose any structure below.', 'lc-event-calendar' ); ?></p>
-								<label><input type="radio" name="date_only_format" value="" <?php checked( '' === $date_only_current ); ?> /> <?php esc_html_e( 'Same as the date style above', 'lc-event-calendar' ); ?></label><br />
-								<div style="columns:3 260px;margin:6px 0;">
-									<?php foreach ( $date_only_choices as $choice ) : ?>
-										<label style="display:block;break-inside:avoid;margin-bottom:4px;"><input type="radio" name="date_only_format" value="<?php echo esc_attr( $choice ); ?>" <?php checked( $date_only_current, $choice ); ?> /> <?php echo esc_html( date_i18n( $choice, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $choice ); ?>)</code></label>
-									<?php endforeach; ?>
-								</div>
-								<label><input type="radio" name="date_only_format" value="custom" class="lc-date-only-custom-radio" <?php checked( $is_custom ); ?> /> <?php esc_html_e( 'Custom PHP date format:', 'lc-event-calendar' ); ?></label>
-								<input type="text" name="date_only_custom" class="lc-date-only-custom" value="<?php echo esc_attr( $is_custom ? $date_only_current : '' ); ?>" placeholder="l jS F Y" style="width:12em;" />
-								<p class="description"><?php esc_html_e( 'Custom uses PHP date() letters, e.g. "l jS F Y" gives "Tuesday 1st June 2027". One shortcode can also use its own format with format="...".', 'lc-event-calendar' ); ?></p>
-								<script>
-								(function () {
-									var input = document.querySelector('.lc-date-only-custom');
-									var radio = document.querySelector('.lc-date-only-custom-radio');
-									if (input && radio) { input.addEventListener('focus', function () { radio.checked = true; }); }
-								})();
-								</script>
 							</td>
 						</tr>
 					</table>

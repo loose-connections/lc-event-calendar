@@ -51,7 +51,6 @@ require_once LC_EVENT_CALENDAR_PATH . 'includes/class-tickets-frontend.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-integrations.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-status.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-elementor-order.php';
-require_once LC_EVENT_CALENDAR_PATH . 'includes/class-event-date-shortcodes.php';
 require_once LC_EVENT_CALENDAR_PATH . 'includes/class-single-pages.php';
 
 /**
@@ -80,7 +79,6 @@ final class LC_Event_Calendar {
 		LC_Event_Calendar_Integrations::init();
 		LC_Event_Calendar_Event_Status::init();
 		LC_Event_Calendar_Elementor_Order::init();
-		LC_Event_Calendar_Event_Date_Shortcodes::init();
 		LC_Event_Calendar_Single_Pages::init();
 	}
 

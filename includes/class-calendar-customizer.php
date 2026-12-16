@@ -43,29 +43,6 @@ class LC_Event_Calendar_Customizer {
 		'24h'       => 'H:i',   // 14:00
 	);
 
-	/**
-	 * Day name prefixes combined with every DATE_STYLES entry to build the
-	 * list of structures offered for the date-only shortcodes
-	 * ([lc_event_start_date] / [lc_event_end_date]).
-	 */
-	const DAY_NAME_PREFIXES = array( '', 'l, ', 'D, ' );
-
-	/**
-	 * Every structure offered for the date-only shortcodes: each date style
-	 * on its own, then with the full and short day name in front.
-	 */
-	public static function date_only_choices() {
-		$choices = array();
-
-		foreach ( self::DAY_NAME_PREFIXES as $prefix ) {
-			foreach ( self::DATE_STYLES as $format ) {
-				$choices[] = $prefix . $format;
-			}
-		}
-
-		return array_values( array_unique( $choices ) );
-	}
-
 	public static function defaults() {
 		return array(
 			'text_color'      => '#111827',
@@ -74,15 +51,12 @@ class LC_Event_Calendar_Customizer {
 			'hover_color'     => '#1D4ED8',
 			'accent_color'    => '#F97316',
 			'today_tint'      => 'rgba(249, 115, 22, 0.08)',
-			'date_start_color' => '#6B7280',
-			'date_end_color'   => '#374151',
 			'show_image'      => true,
 			'show_hover_date' => true,
 			'excerpt_lines'   => 3,
 			'font_size'       => 'medium',
 			'date_style'      => 'd_month_y',
 			'time_style'      => '12h',
-			'date_only_format' => '',     // '' = same as date_style
 		);
 	}
 
@@ -103,7 +77,7 @@ class LC_Event_Calendar_Customizer {
 		$defaults = self::defaults();
 		$settings = array();
 
-		foreach ( array( 'text_color', 'light_bg', 'border_color', 'hover_color', 'accent_color', 'date_start_color', 'date_end_color' ) as $key ) {
+		foreach ( array( 'text_color', 'light_bg', 'border_color', 'hover_color', 'accent_color' ) as $key ) {
 			$settings[ $key ] = self::sanitize_color_value( $data[ $key ] ?? $defaults[ $key ], $defaults[ $key ] );
 		}
 
@@ -129,14 +103,6 @@ class LC_Event_Calendar_Customizer {
 		$time_style              = sanitize_key( $data['time_style'] ?? $defaults['time_style'] );
 		$settings['time_style']  = array_key_exists( $time_style, self::TIME_STYLES ) ? $time_style : $defaults['time_style'];
 
-		// '' (same as the date style), one of date_only_choices(), or a
-		// custom PHP date() format typed in by hand.
-		$date_only = sanitize_text_field( (string) ( $data['date_only_format'] ?? '' ) );
-		if ( 'custom' === $date_only ) {
-			$date_only = sanitize_text_field( (string) ( $data['date_only_custom'] ?? '' ) );
-		}
-		$settings['date_only_format'] = $date_only;
-
 		update_option( self::OPTION_KEY, $settings );
 
 		return $settings;
@@ -149,22 +115,10 @@ class LC_Event_Calendar_Customizer {
 	 * calendar.js, but reads the same date_style/time_style settings).
 	 */
 	public static function date_format() {
-		return 'l, ' . self::date_only_format();
-	}
-
-	/**
-	 * The PHP date() format for [lc_event_start_date] / [lc_event_end_date]:
-	 * the structure chosen for them on the Date & Time tab, or (left on its
-	 * default) the main date style without the weekday date_format() adds.
-	 */
-	public static function date_only_format() {
 		$settings = self::get_settings();
+		$format   = self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
 
-		if ( '' !== trim( (string) $settings['date_only_format'] ) ) {
-			return $settings['date_only_format'];
-		}
-
-		return self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
+		return 'l, ' . $format;
 	}
 
 	/**

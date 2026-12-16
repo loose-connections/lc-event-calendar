@@ -42,7 +42,7 @@ This plugin is fully self-contained:
 Activating the plugin adds an **LC Calendar** menu in wp-admin. **Event Types** is the default page (what opens when you click the menu item itself); **Settings** sits at the bottom of the list:
 
 - **Event Types** - create, edit and delete event types, each with its own Display Name and Slug (the slug becomes the type's web address, e.g. `workshops` gives `/workshops/event-name/`; it's checked against WordPress's reserved names and 20-character limit, and can't be changed once created). Deleting a type asks whether to also permanently delete every post of that type and any images attached to them, or just leave them in place (invisible in wp-admin until a type with the same slug exists again). One-time vs recurring is not set here - see below. Each type also has an **Individual pages** switch, see "Event types without their own pages" below.
-- **Calendar Customizer** - organised into tabs: **Colours** (text, backgrounds, borders, button hover, today's-date accent), **Hover Tooltip** (show/hide the featured image, show/hide the date and time, how many lines the description is clamped to), **Sizes** (small/medium/large font-size preset for the calendar), and **Date & Time** (date style and 12/24-hour time style, used across the calendar and the date shortcodes, plus the structure the date-only shortcodes use).
+- **Calendar Customizer** - organised into tabs: **Colours** (text, backgrounds, borders, button hover, today's-date accent), **Hover Tooltip** (show/hide the featured image, show/hide the date and time, how many lines the description is clamped to), **Sizes** (small/medium/large font-size preset for the calendar), and **Date & Time** (date style and 12/24-hour time style, used across the calendar and the date shortcodes).
 - **View Calendar** - a live preview of the `[lc_calendar]` shortcode using the current event types and settings, without needing to visit the front end.
 - **Reference** - every shortcode and its attributes, your current event types, the CSS custom properties a theme can hook into, and the post meta keys this plugin uses. The same content is available on the front end via `[lc_calendar_variables]`.
 - **Settings** (since 2.2.5, formerly "Updates") - tabbed: **Updates** (installed version, latest GitHub release, "Check for updates now", see Auto-updates below), **Booking Form**, **Payment**, **Email**, and **Integrations** (see "Site integrations" below).
@@ -215,11 +215,9 @@ With **Redirect to** left blank, the type's Calendar links address is used, then
 | `[lc_next_date]` | On a single post page | Just the single next upcoming date, plain text (no box), same styling as `lc_schedule_rule` |
 | `[lc_upcoming_dates limit="6"]` | On a single post page | Full boxed list of every upcoming date, one by one. Works for one-time and any recurring schedule type |
 | `[lc_upcoming_events limit="6"]` | On a single post page | Functionally identical to `lc_upcoming_dates`, just a separate tag name so it can be used independently |
-| `[lc_event_start_date]` | On a single post page | Just the start date, no time, uppercase and letter-spaced, in the structure chosen under Calendar Customizer > Date & Time > Date-only shortcodes: the main date style by default, or any listed structure with or without the day name (e.g. "1 JUNE 2027", "TUESDAY, 1 JUNE 2027", "TUE, 1 JUNE 2027"), or a custom PHP date format. On a recurring post, its next upcoming date. `format="..."` (a PHP date format) overrides it for one shortcode. Colour: Calendar Customizer > Colours > "Start date shortcode" |
-| `[lc_event_end_date]` | On a single post page | Just the end date of a one-time post, no time, styled the same. Outputs nothing for recurring posts or a post with no end date. Colour: "End date shortcode" |
 | `[lc_calendar_variables]` | Anywhere (usually a private/staff-only page) | A reference table of every shortcode, your current event types, the CSS custom properties, and the post meta keys this plugin uses - the same content as **LC Calendar > Reference** in wp-admin |
 
-The per-post shortcodes accept an optional `post_id` attribute; without it they default to whichever post the shortcode sits on (works correctly inside a shared single template applied across every event type).
+The four per-post shortcodes accept an optional `post_id` attribute; without it they default to whichever post the shortcode sits on (works correctly inside a shared single template applied across every event type).
 
 A typical single-post layout: `[lc_next_date]` near the top as a highlight, `[lc_schedule_rule]` beneath it if it's a recurring post, then `[lc_upcoming_dates]` or `[lc_upcoming_events limit="10"]` further down for the full list.
 
@@ -301,7 +299,6 @@ lc-event-calendar/
 │   ├── class-elementor-order.php      Sorts chosen Elementor Loop Grid/Carousel Query IDs by event start date
 │   ├── class-event-status.php         "Upcoming" taxonomy auto-tagging (own taxonomy or an existing one), save hook + daily cron
 │   ├── class-single-pages.php         Per-type "Individual pages" switch: redirects, search/sitemap exclusion, calendar link
-│   ├── class-event-date-shortcodes.php  [lc_event_start_date] / [lc_event_end_date]
 │   ├── class-tickets-frontend.php     [lc_ticket_booking] - the public front-end booking form and its submission handling; since 2.3.1 also the Stripe "Pay Now with Card" redirect and the customer's return from Stripe
 │   └── class-mailer.php               (New in 2.3.1) Email delivery - Default/SMTP via phpmailer_init, plus direct API sending (SendGrid/Mailgun/Brevo/Postmark/SMTP2GO, since 2.3.2) via pre_wp_mail - and all three email templates (since 2.3.3): Payment Request (Stripe link or bank transfer details, decided automatically per event), Booking Confirmation and Payment Confirmation, all sent as HTML
 ├── assets/
