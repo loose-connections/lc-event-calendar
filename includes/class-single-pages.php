@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * On by default: every post of a type has its own page, as it always has.
  * Switched off, for a type whose posts are only ever listed together (e.g.
- * S.i.A.'s Workshops, which all live on one shared /workshops page):
+ * Workshops that all live on one shared /workshops page):
  *
  *   - Any front-end address under the type's slug past the slug itself -
  *     /workshop/name/, /workshop/name/anything/, an old or deleted post's

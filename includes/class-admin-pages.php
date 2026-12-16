@@ -1449,9 +1449,9 @@ class LC_Event_Calendar_Admin_Pages {
 
 	/**
 	 * Settings > Integrations: hooks this plugin into a site's own theme /
-	 * page-builder setup with no code snippet. Brought in for Sunshine
-	 * International Arts' move off its old snippets-based build; every
-	 * option is blank/off by default, so nothing changes on a site until
+	 * page-builder setup with no code snippet, e.g. for a site moving off
+	 * an older snippets-based build of this calendar. Every option is
+	 * blank/off by default, so nothing changes on a site until
 	 * someone fills it in. Stored by LC_Event_Calendar_Integrations.
 	 */
 	private static function render_settings_integrations_tab() {

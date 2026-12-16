@@ -6,8 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * [lc_event_start_date] / [lc_event_end_date] - just the DATE part (no
  * time) of a one-time post's start/end date, e.g. "1 JUNE 2027", uppercase
- * with letter spacing. Replaces S.i.A.'s old [sia_event_start_date] /
- * [sia_event_end_date] snippets.
+ * with letter spacing.
  *
  * Attributes:
  *   post_id - defaults to the current post, so it works inside a shared

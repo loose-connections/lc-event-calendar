@@ -6,9 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Storage for the Settings > Integrations tab: everything a site needs to
  * hook this plugin into its own theme/page-builder setup without a code
- * snippet. Brought in for Sunshine International Arts (S.i.A.), whose old
- * snippets-based "What's On" build this plugin replaces, but kept generic
- * so any site can use the same options.
+ * snippet, e.g. for a site moving off an older snippets-based build of
+ * this calendar. Generic, so any site can use the same options.
  *
  * Covers:
  *   - Elementor Query IDs to sort by event start date

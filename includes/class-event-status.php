@@ -22,9 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Two ways to switch it on:
  *   - 'own': registers this plugin's own taxonomy (slug 'lc_event_status')
  *     on every event type, with a single term 'upcoming'.
- *   - 'existing': points at a taxonomy/term the site already has (S.i.A.'s
- *     'event-status' / 'upcoming' from its old snippets build), and
- *     registers nothing new.
+ *   - 'existing': points at a taxonomy/term the site already has (e.g.
+ *     one left over from an older snippets-based build), and registers
+ *     nothing new.
  *
  * Kept in sync three ways: whenever a post is saved, a daily cron for
  * posts that quietly roll into the past, and a full resync whenever the
