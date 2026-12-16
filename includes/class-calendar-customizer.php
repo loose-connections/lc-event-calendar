@@ -43,6 +43,17 @@ class LC_Event_Calendar_Customizer {
 		'24h'       => 'H:i',   // 14:00
 	);
 
+	/**
+	 * Day name options for the date-only shortcodes
+	 * ([lc_event_start_date] / [lc_event_end_date]), placed before the
+	 * chosen date style.
+	 */
+	const DAY_NAME_STYLES = array(
+		'none'  => '',      // 1 June 2027
+		'full'  => 'l, ',   // Tuesday, 1 June 2027
+		'short' => 'D, ',   // Tue, 1 June 2027
+	);
+
 	public static function defaults() {
 		return array(
 			'text_color'      => '#111827',
@@ -59,6 +70,7 @@ class LC_Event_Calendar_Customizer {
 			'font_size'       => 'medium',
 			'date_style'      => 'd_month_y',
 			'time_style'      => '12h',
+			'date_only_day'   => 'none',
 		);
 	}
 
@@ -105,6 +117,9 @@ class LC_Event_Calendar_Customizer {
 		$time_style              = sanitize_key( $data['time_style'] ?? $defaults['time_style'] );
 		$settings['time_style']  = array_key_exists( $time_style, self::TIME_STYLES ) ? $time_style : $defaults['time_style'];
 
+		$day_style                 = sanitize_key( $data['date_only_day'] ?? $defaults['date_only_day'] );
+		$settings['date_only_day'] = array_key_exists( $day_style, self::DAY_NAME_STYLES ) ? $day_style : $defaults['date_only_day'];
+
 		update_option( self::OPTION_KEY, $settings );
 
 		return $settings;
@@ -122,12 +137,15 @@ class LC_Event_Calendar_Customizer {
 
 	/**
 	 * The chosen date_style on its own, without the weekday that
-	 * date_format() adds. Used by [lc_event_start_date] / [lc_event_end_date].
+	 * date_format() adds. Used by [lc_event_start_date] / [lc_event_end_date],
+	 * with the day name chosen for them (date_only_day) in front, unless
+	 * $day overrides it ('none', 'full' or 'short').
 	 */
-	public static function date_only_format() {
+	public static function date_only_format( $day = null ) {
 		$settings = self::get_settings();
+		$day      = null !== $day && array_key_exists( $day, self::DAY_NAME_STYLES ) ? $day : $settings['date_only_day'];
 
-		return self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'];
+		return ( self::DAY_NAME_STYLES[ $day ] ?? '' ) . ( self::DATE_STYLES[ $settings['date_style'] ] ?? self::DATE_STYLES['d_month_y'] );
 	}
 
 	/**

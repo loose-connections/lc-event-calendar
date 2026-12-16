@@ -189,6 +189,7 @@ class LC_Event_Calendar_Admin_Pages {
 				'font_size'          => wp_unslash( $_POST['font_size'] ?? 'medium' ),
 				'date_style'         => wp_unslash( $_POST['date_style'] ?? 'd_month_y' ),
 				'time_style'         => wp_unslash( $_POST['time_style'] ?? '12h' ),
+				'date_only_day'      => wp_unslash( $_POST['date_only_day'] ?? 'none' ),
 			)
 		);
 
@@ -781,6 +782,23 @@ class LC_Event_Calendar_Admin_Pages {
 								<?php foreach ( LC_Event_Calendar_Customizer::TIME_STYLES as $style_key => $php_format ) : ?>
 									<label><input type="radio" name="time_style" value="<?php echo esc_attr( $style_key ); ?>" <?php checked( $settings['time_style'], $style_key ); ?> /> <?php echo esc_html( date_i18n( $php_format, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $php_format ); ?>)</code></label><br />
 								<?php endforeach; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Day name in date-only shortcodes', 'lc-event-calendar' ); ?></th>
+							<td>
+								<?php
+								$day_labels = array(
+									'none'  => __( 'No day name', 'lc-event-calendar' ),
+									'full'  => __( 'Full day name', 'lc-event-calendar' ),
+									'short' => __( 'Short day name', 'lc-event-calendar' ),
+								);
+								$date_part  = LC_Event_Calendar_Customizer::DATE_STYLES[ $settings['date_style'] ] ?? 'j F Y';
+								?>
+								<?php foreach ( LC_Event_Calendar_Customizer::DAY_NAME_STYLES as $day_key => $day_format ) : ?>
+									<label><input type="radio" name="date_only_day" value="<?php echo esc_attr( $day_key ); ?>" <?php checked( $settings['date_only_day'], $day_key ); ?> /> <?php echo esc_html( $day_labels[ $day_key ] ); ?>: <?php echo esc_html( date_i18n( $day_format . $date_part, $example_ts ) ); ?></label><br />
+								<?php endforeach; ?>
+								<p class="description"><?php esc_html_e( 'For [lc_event_start_date] and [lc_event_end_date], which show just the date. They always use the date style above; this adds the day in front. One shortcode can override it with day="none", day="full" or day="short".', 'lc-event-calendar' ); ?></p>
 							</td>
 						</tr>
 					</table>

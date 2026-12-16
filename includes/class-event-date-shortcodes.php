@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Attributes:
  *   post_id - defaults to the current post, so it works inside a shared
  *             single template applied across every post of a type
+ *   day     - optional 'none' / 'full' / 'short' to override the day name
+ *             setting for this one shortcode
  *   format  - optional PHP date() format for a one-off override; left out,
  *             the Calendar Customizer's date style is used
  *
@@ -42,6 +44,7 @@ class LC_Event_Calendar_Event_Date_Shortcodes {
 			array(
 				'post_id' => get_the_ID(),
 				'format'  => '',
+				'day'     => '',
 			),
 			$atts
 		);
@@ -68,7 +71,7 @@ class LC_Event_Calendar_Event_Date_Shortcodes {
 			return '';
 		}
 
-		$format = '' !== trim( (string) $atts['format'] ) ? (string) $atts['format'] : LC_Event_Calendar_Customizer::date_only_format();
+		$format = '' !== trim( (string) $atts['format'] ) ? (string) $atts['format'] : LC_Event_Calendar_Customizer::date_only_format( '' !== $atts['day'] ? sanitize_key( $atts['day'] ) : null );
 		$label  = date_i18n( $format, (int) strtotime( $date->format( 'Y-m-d H:i:s' ) ) );
 
 		return self::style() . '<span class="lc-event-date lc-event-' . esc_attr( $which ) . '-date">' . esc_html( $label ) . '</span>';
