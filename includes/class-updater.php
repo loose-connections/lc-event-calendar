@@ -157,6 +157,10 @@ class LC_Event_Calendar_Updater {
 			'id'          => 'github.com/' . self::repo_slug(),
 			'slug'        => dirname( $plugin_file ),
 			'plugin'      => $plugin_file,
+			// WordPress core's Update URI handling (wp_update_plugins())
+			// skips any answer without 'version'; 'new_version' alone only
+			// worked thanks to ensure_own_entry_survives() below.
+			'version'     => $remote_version,
 			'new_version' => $remote_version,
 			'url'         => 'https://github.com/' . self::repo_slug(),
 			'package'     => $package,
