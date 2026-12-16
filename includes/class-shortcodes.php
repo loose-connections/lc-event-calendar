@@ -86,6 +86,10 @@ class LC_Event_Calendar_Shortcodes {
 		$atts = shortcode_atts(
 			array(
 				'post_id' => get_the_ID(),
+				// 'both' (default): the whole date, as a range if it ends on
+				// another day. 'start' / 'end': just that one date and time,
+				// so start and end can be placed and styled separately.
+				'show'    => 'both',
 			),
 			$atts
 		);
@@ -102,20 +106,51 @@ class LC_Event_Calendar_Shortcodes {
 			return '<p class="lc-next-date-empty">' . esc_html__( 'No upcoming dates at the moment.', 'lc-event-calendar' ) . '</p>';
 		}
 
-		$session = $sessions[0];
-		$start   = $session['start'];
-		$end     = $session['end'];
+		$show = in_array( $atts['show'], array( 'start', 'end' ), true ) ? $atts['show'] : 'both';
 
-		$date_label = $start->format( LC_Event_Calendar_Customizer::date_format() );
-		$time_label = self::format_time( $start->format( 'H:i:s' ) );
-
-		if ( $end ) {
-			$time_label .= ' - ' . self::format_time( $end->format( 'H:i:s' ) );
+		if ( 'end' === $show && ! $sessions[0]['end'] ) {
+			return '';
 		}
 
-		$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
+		list( $date_label, $time_label ) = self::session_labels( $sessions[0]['start'], $sessions[0]['end'], $show );
 
-		return '<div class="lc-next-date-block"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</div>';
+		$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
+		$class     = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
+
+		return '<div class="' . esc_attr( $class ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</div>';
+	}
+
+	/**
+	 * Date and time labels for one session.
+	 *   'both':  "Tuesday, 1 June 2027" + "7:00PM - 10:00PM", or, when it
+	 *            ends on a later day, "Tuesday, 1 June 2027 - Thursday,
+	 *            3 June 2027" + the same time range.
+	 *   'start': the start date + start time only.
+	 *   'end':   the end date + end time only.
+	 *
+	 * @return array { date label, time label }
+	 */
+	private static function session_labels( DateTime $start, $end, $show = 'both' ) {
+		$date_format = LC_Event_Calendar_Customizer::date_format();
+
+		if ( 'start' === $show || ! $end ) {
+			$time = self::format_time( $start->format( 'H:i:s' ) );
+			if ( 'both' === $show && $end ) {
+				$time .= ' - ' . self::format_time( $end->format( 'H:i:s' ) );
+			}
+			return array( $start->format( $date_format ), $time );
+		}
+
+		if ( 'end' === $show ) {
+			return array( $end->format( $date_format ), self::format_time( $end->format( 'H:i:s' ) ) );
+		}
+
+		$date = $start->format( $date_format );
+		if ( $end->format( 'Y-m-d' ) !== $start->format( 'Y-m-d' ) ) {
+			$date .= ' - ' . $end->format( $date_format );
+		}
+
+		return array( $date, self::format_time( $start->format( 'H:i:s' ) ) . ' - ' . self::format_time( $end->format( 'H:i:s' ) ) );
 	}
 
 	/**
@@ -152,15 +187,7 @@ class LC_Event_Calendar_Shortcodes {
 		$show_time = self::shows_time( $post_id );
 
 		foreach ( $sessions as $session ) {
-			$start = $session['start'];
-			$end   = $session['end'];
-
-			$date_label = $start->format( LC_Event_Calendar_Customizer::date_format() );
-			$time_label = self::format_time( $start->format( 'H:i:s' ) );
-
-			if ( $end ) {
-				$time_label .= ' - ' . self::format_time( $end->format( 'H:i:s' ) );
-			}
+			list( $date_label, $time_label ) = self::session_labels( $session['start'], $session['end'] );
 
 			$html .= '<li><span class="lc-date">' . esc_html( $date_label ) . '</span>' . ( $show_time ? '<span class="lc-time">' . esc_html( $time_label ) . '</span>' : '' ) . '</li>';
 		}
@@ -221,7 +248,7 @@ class LC_Event_Calendar_Shortcodes {
 				<tbody>
 					<tr><td><code>[lc_calendar]</code></td><td>&#8212;</td><td><?php esc_html_e( 'The full calendar (month grid + list view) combining every event type, plus the colour-coded legend.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_schedule_rule]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Plain-text recurrence rule (e.g. "Every Tuesday"). Only outputs anything for a recurring type set to Repeats weekly/monthly.', 'lc-event-calendar' ); ?></td></tr>
-					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Just the single next upcoming date.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code>, <code>show</code> (<code>both</code> / <code>start</code> / <code>end</code>)</td><td><?php esc_html_e( 'Just the single next upcoming date. An event ending on a later day shows as a range. show="start" or show="end" gives only the start or end date and time, to place them separately.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_dates]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'A full boxed list of upcoming dates.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_events]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'Identical to lc_upcoming_dates - a separate tag name so it can be used independently.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_calendar_variables]</code></td><td>&#8212;</td><td><?php esc_html_e( 'This reference table.', 'lc-event-calendar' ); ?></td></tr>

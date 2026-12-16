@@ -216,8 +216,8 @@ Each post's Schedule tab has a **Show times** checkbox, ticked by default. Untic
 |---|---|---|
 | `[lc_calendar]` | Once, on the main What's On page | Full FullCalendar month grid + list view toggle, showing every event type |
 | `[lc_schedule_rule]` | On a single post page | Plain-text recurrence pattern (e.g. "Every Tuesday" / "2:00PM - 4:00PM" / date range). Only outputs anything for a Recurring post set to Repeats weekly / Repeats monthly |
-| `[lc_next_date]` | On a single post page | Just the single next upcoming date, plain text (no box), same styling as `lc_schedule_rule` |
-| `[lc_upcoming_dates limit="6"]` | On a single post page | Full boxed list of every upcoming date, one by one. Works for one-time and any recurring schedule type |
+| `[lc_next_date]` | On a single post page | Just the single next upcoming date, plain text (no box), same styling as `lc_schedule_rule`. An event that ends on a later day shows as a range ("Tuesday, 1 June 2027 - Thursday, 3 June 2027"). `show="start"` or `show="end"` gives only the start or only the end date and time, so they can be placed and styled separately (extra classes `lc-next-date-block--start` / `--end`); `show="end"` outputs nothing if there's no end date |
+| `[lc_upcoming_dates limit="6"]` | On a single post page | Full boxed list of every upcoming date, one by one. Works for one-time and any recurring schedule type; an event ending on a later day shows as a date range |
 | `[lc_upcoming_events limit="6"]` | On a single post page | Functionally identical to `lc_upcoming_dates`, just a separate tag name so it can be used independently |
 | `[lc_calendar_variables]` | Anywhere (usually a private/staff-only page) | A reference table of every shortcode, your current event types, the CSS custom properties, and the post meta keys this plugin uses - the same content as **LC Calendar > Reference** in wp-admin |
 
