@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.12
+Stable tag: 2.3.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= Unreleased =
+= 2.3.13 =
 * New: [lc_next_date only="date"] shows just the date and only="time" just the time; both work with show="start" / show="end".
 * New: Calendar Customizer > Date & Time > "Date and time layout": the time under the date (default) or both on one line, e.g. "Thursday, 5 August 2027, 9:00AM". [lc_next_date layout="inline"] or layout="lines" overrides it for one shortcode.
 
