@@ -14,6 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     /workshop/name/, /workshop/name/anything/, an old or deleted post's
  *     address, and the type's own archive at /workshop/ - is sent to the
  *     type's "Redirect to" address with a permanent (301) redirect.
+ *     The exception is a listing page given its own address on the Event
+ *     Types screen (e.g. /workshops/): that's where the posts are listed,
+ *     so it's left alone, shows every post (no paging), and is the default
+ *     redirect target.
  *   - The type is left out of WordPress's own search, and out of the core,
  *     Yoast and Rank Math XML sitemaps.
  *   - Calendar entries link straight to the redirect address (unless
@@ -33,6 +37,7 @@ class LC_Event_Calendar_Single_Pages {
 
 	public static function init() {
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_redirect' ), 1 );
+		add_action( 'pre_get_posts', array( __CLASS__, 'show_all_on_listing' ) );
 		add_filter( 'lc_event_calendar_event_url', array( __CLASS__, 'filter_event_url' ), 4, 3 );
 		add_filter( 'wp_sitemaps_post_types', array( __CLASS__, 'filter_core_sitemap' ) );
 		add_filter( 'wpseo_sitemap_exclude_post_type', array( __CLASS__, 'filter_exclude_post_type' ), 10, 2 );
@@ -53,6 +58,10 @@ class LC_Event_Calendar_Single_Pages {
 
 		if ( ! empty( $type['single_redirect'] ) ) {
 			return $type['single_redirect'];
+		}
+
+		if ( ! empty( $type['archive_slug'] ) ) {
+			return home_url( '/' . $type['archive_slug'] . '/' );
 		}
 
 		if ( class_exists( 'LC_Event_Calendar_Integrations' ) ) {
@@ -110,6 +119,11 @@ class LC_Event_Calendar_Single_Pages {
 
 		foreach ( $post_types as $post_type ) {
 			$by_path  = ( false !== $first && rawurldecode( $first ) === $post_type );
+			// A listing page with its own address (e.g. /workshops/) stays.
+			if ( is_post_type_archive( $post_type ) && self::has_own_listing( $post_type ) ) {
+				continue;
+			}
+
 			$by_query = is_singular( $post_type ) || is_post_type_archive( $post_type );
 
 			if ( ! $by_path && ! $by_query ) {
@@ -127,6 +141,30 @@ class LC_Event_Calendar_Single_Pages {
 
 			wp_redirect( $target, 301, 'LC Event Calendar' ); // phpcs:ignore WordPress.Security.SafeRedirect - a staff-entered address, may be off-site.
 			exit;
+		}
+	}
+
+	public static function has_own_listing( $post_type ) {
+		$type = LC_Event_Calendar_Event_Types::get_type( $post_type );
+
+		return ! empty( $type['archive_slug'] );
+	}
+
+	/**
+	 * With no individual pages, the listing page is the only place a type's
+	 * posts appear, so it lists all of them rather than WordPress's default
+	 * of 10 per page (S.i.A. has 12 workshops on one page).
+	 */
+	public static function show_all_on_listing( $query ) {
+		if ( is_admin() || ! $query->is_main_query() ) {
+			return;
+		}
+
+		foreach ( self::types_without_pages() as $post_type ) {
+			if ( $query->is_post_type_archive( $post_type ) && self::has_own_listing( $post_type ) ) {
+				$query->set( 'posts_per_page', -1 );
+				return;
+			}
 		}
 	}
 

@@ -17,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *       'color' => '#2563EB',   // its calendar accent colour
  *       'single_pages'    => true, // (since 2.3.7) whether each post has its own page
  *       'single_redirect' => '',   // (since 2.3.7) where visitors go when it doesn't
+ *       'archive_slug'    => '',   // (since 2.3.7) the listing page's address, e.g.
+ *                                  // 'workshops' for /workshops/; blank = the type's slug
  *   )
  * The last two are handled by class-single-pages.php.
  * keyed by its own staff-chosen slug (a plain, top-level post type name -
@@ -312,7 +314,11 @@ class LC_Event_Calendar_Event_Types {
 			// A type with individual pages switched off is kept out of the
 			// site's own search; its addresses redirect (class-single-pages.php).
 			'exclude_from_search' => isset( $type['single_pages'] ) && ! $type['single_pages'],
-			'has_archive'  => true,
+			// The type's listing page ("archive"). Its address defaults to the
+			// type's own slug (/workshop/); 'archive_slug' moves it, e.g. to
+			// /workshops/ so an existing Elementor "Workshops archive" template
+			// keeps showing at the address a site already uses.
+			'has_archive'  => ! empty( $type['archive_slug'] ) ? $type['archive_slug'] : true,
 			'show_in_rest' => true,
 			'rest_base'    => $post_type,
 			'menu_icon'    => 'dashicons-calendar-alt',
@@ -440,6 +446,7 @@ class LC_Event_Calendar_Event_Types {
 			'color' => $color,
 			'single_pages'    => ! isset( $data['single_pages'] ) || (bool) $data['single_pages'],
 			'single_redirect' => esc_url_raw( trim( (string) ( $data['single_redirect'] ?? '' ) ) ),
+			'archive_slug'    => self::sanitize_archive_slug( $data['archive_slug'] ?? '', $slug ),
 		);
 		update_option( self::OPTION_KEY, $types );
 
@@ -480,7 +487,24 @@ class LC_Event_Calendar_Event_Types {
 			$types[ $post_type ]['single_redirect'] = esc_url_raw( trim( (string) $data['single_redirect'] ) );
 		}
 
+		$old_archive = $types[ $post_type ]['archive_slug'] ?? '';
+
+		if ( isset( $data['archive_slug'] ) ) {
+			$types[ $post_type ]['archive_slug'] = self::sanitize_archive_slug( $data['archive_slug'], $post_type );
+		}
+
 		update_option( self::OPTION_KEY, $types );
+
+		// A new listing page address needs new rewrite rules. The post type
+		// was registered with the old address earlier in this request, so
+		// register it again with the new one before flushing.
+		if ( ( $types[ $post_type ]['archive_slug'] ?? '' ) !== $old_archive ) {
+			if ( post_type_exists( $post_type ) ) {
+				unregister_post_type( $post_type ); // also drops its old rewrite rules
+			}
+			register_post_type( $post_type, self::build_post_type_args( $types[ $post_type ], $post_type ) );
+			flush_rewrite_rules();
+		}
 
 		return true;
 	}
@@ -617,6 +641,16 @@ class LC_Event_Calendar_Event_Types {
 		}
 
 		return self::MODE_ONE_TIME;
+	}
+
+	/**
+	 * A listing page address is a single URL segment ('workshops'). Blank,
+	 * or the same as the type's own slug, means "use the default".
+	 */
+	private static function sanitize_archive_slug( $value, $post_type ) {
+		$value = sanitize_title( trim( (string) $value, " /\t\n\r\0\x0B" ) );
+
+		return $value === $post_type ? '' : $value;
 	}
 
 	private static function sanitize_color( $color, $fallback ) {
