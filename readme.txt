@@ -50,6 +50,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 == Changelog ==
 
 = Unreleased =
+* New: [lc_next_date only="date"] shows just the date and only="time" just the time; both work with show="start" / show="end".
 * New: Calendar Customizer > Date & Time > "Date and time layout": the time under the date (default) or both on one line, e.g. "Thursday, 5 August 2027, 9:00AM". [lc_next_date layout="inline"] or layout="lines" overrides it for one shortcode.
 
 = 2.3.12 =

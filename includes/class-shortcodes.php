@@ -183,6 +183,10 @@ class LC_Event_Calendar_Shortcodes {
 				// "date, time" on one line. Blank: Calendar Customizer >
 				// Date & Time > "Date and time layout".
 				'layout'  => '',
+				// 'date': just the date, no time. 'time': just the time (or
+				// nothing, if the post's "Show times" is unticked). Blank:
+				// both, laid out as 'layout' says.
+				'only'    => '',
 			),
 			$atts
 		);
@@ -208,6 +212,19 @@ class LC_Event_Calendar_Shortcodes {
 		list( $date_label, $time_label ) = self::session_labels( $sessions[0]['start'], $sessions[0]['end'], $show );
 
 		$layout = in_array( $atts['layout'], array( 'lines', 'inline' ), true ) ? $atts['layout'] : ( LC_Event_Calendar_Customizer::get_settings()['date_time_layout'] ?? 'lines' );
+		$class  = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
+
+		if ( 'date' === $atts['only'] ) {
+			return '<span class="' . esc_attr( $class . ' lc-next-date-block--date-only' ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span></span>';
+		}
+
+		if ( 'time' === $atts['only'] ) {
+			if ( ! self::shows_time( $post_id ) || '' === $time_label ) {
+				return '';
+			}
+			// Shown as the main line, so it takes the same styling a date would.
+			return '<span class="' . esc_attr( $class . ' lc-next-date-block--time-only' ) . '"><span class="lc-day-line">' . esc_html( $time_label ) . '</span></span>';
+		}
 
 		if ( 'inline' === $layout && self::shows_time( $post_id ) && '' !== $time_label ) {
 			$date_label .= ', ' . $time_label;
@@ -216,7 +233,6 @@ class LC_Event_Calendar_Shortcodes {
 			$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
 		}
 
-		$class = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
 
 		// <span>, not <div>: see schedule_rule().
 		return '<span class="' . esc_attr( $class ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</span>';
@@ -350,7 +366,7 @@ class LC_Event_Calendar_Shortcodes {
 				<tbody>
 					<tr><td><code>[lc_calendar]</code></td><td>&#8212;</td><td><?php esc_html_e( 'The full calendar (month grid + list view) combining every event type, plus the colour-coded legend.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_schedule_rule]</code></td><td><code>post_id</code></td><td><?php esc_html_e( 'Plain-text recurrence rule (e.g. "Every Tuesday"). Only outputs anything for a recurring type set to Repeats weekly/monthly.', 'lc-event-calendar' ); ?></td></tr>
-					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code>, <code>show</code> (<code>both</code> / <code>start</code> / <code>end</code>)</td><td><?php esc_html_e( 'Just the single next upcoming date. An event ending on a later day shows as a range. show="start" or show="end" gives only the start or end date and time, to place them separately.', 'lc-event-calendar' ); ?></td></tr>
+					<tr><td><code>[lc_next_date]</code></td><td><code>post_id</code>, <code>show</code> (<code>both</code> / <code>start</code> / <code>end</code>), <code>only</code> (<code>date</code> / <code>time</code>), <code>layout</code> (<code>lines</code> / <code>inline</code>)</td><td><?php esc_html_e( 'Just the single next upcoming date. An event ending on a later day shows as a range. show="start" or show="end" gives only the start or end date and time, to place them separately.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_dates]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'A full boxed list of upcoming dates.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_upcoming_events]</code></td><td><code>post_id</code>, <code>limit</code> (default 6)</td><td><?php esc_html_e( 'Identical to lc_upcoming_dates - a separate tag name so it can be used independently.', 'lc-event-calendar' ); ?></td></tr>
 					<tr><td><code>[lc_location]</code></td><td><code>post_id</code>, <code>show</code> (<code>all</code> / <code>venue</code> / <code>address</code> / <code>website</code> / <code>link</code>), <code>text</code></td><td><?php esc_html_e( 'The event\'s Location tab as plain text: venue and address by default, or one part with show="...". Online events show "Online"; show="link" gives the meeting link.', 'lc-event-calendar' ); ?></td></tr>
