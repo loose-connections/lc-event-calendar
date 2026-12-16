@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.11
+Stable tag: 2.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= Unreleased =
+= 2.3.12 =
 * Settings > Updates: "Download Latest Version" is replaced by "Update now", which installs the newer release inside WordPress with no download (WordPress core's own Plugin_Upgrader, as when replacing a plugin by upload). The plugin stays active. Greyed out when already up to date.
 * Settings > Updates: the version verdicts use a comma instead of a long dash.
 
