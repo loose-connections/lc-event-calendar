@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.8
+Stable tag: 2.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= Unreleased =
+= 2.3.9 =
 * New: [lc_location] shortcode, showing the event's Location tab (venue, address, venue website or meeting link) as plain text.
 * Fix: the GitHub updater now includes 'version' in its answer, so WordPress's own update check records updates directly instead of relying on the fallback.
 
