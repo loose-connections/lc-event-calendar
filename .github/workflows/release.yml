@@ -1,0 +1,77 @@
+# Publishes a GitHub Release automatically whenever the plugin's version
+# number changes on main.
+#
+# How it works: on every push to main that touches lc-event-calendar.php,
+# read the "Version:" header. If no release/tag with that exact number
+# exists yet, build lc-event-calendar-<version>.zip (with the plugin inside
+# a lc-event-calendar/ folder, which is what WordPress and the plugin's own
+# updater expect) and publish it as a Release tagged with the plain number
+# (e.g. 2.3.8, no "v"), matching the existing tags. Sites running the
+# plugin then see the update in wp-admin, and install it by themselves if
+# "Enable auto-updates" is switched on for the plugin.
+#
+# Pushing other changes without changing the version does nothing, so work
+# can be pushed freely and released only when the number goes up. It can
+# also be run by hand from the Actions tab (workflow_dispatch).
+
+name: Release on version change
+
+on:
+  push:
+    branches: [main]
+    paths: [lc-event-calendar.php]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the plugin version
+        id: version
+        run: |
+          version=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' lc-event-calendar.php | sed -E 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')
+          constant=$(grep -m1 "LC_EVENT_CALENDAR_VERSION'" lc-event-calendar.php | sed -E "s/.*VERSION', *'([^']+)'.*/\1/")
+          if [ -z "$version" ]; then echo "No Version: header found" >&2; exit 1; fi
+          if [ "$version" != "$constant" ]; then
+            echo "Version header ($version) and LC_EVENT_CALENDAR_VERSION ($constant) differ - fix one of them." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "Release ${{ steps.version.outputs.version }} already exists, nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the plugin zip
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          # git archive honours .gitattributes export-ignore, so .github and
+          # other repository-only files stay out of the plugin.
+          git archive --format=tar --prefix=lc-event-calendar/ HEAD | tar -x -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && zip -qr "lc-event-calendar-${{ steps.version.outputs.version }}.zip" lc-event-calendar)
+          unzip -l "$RUNNER_TEMP/lc-event-calendar-${{ steps.version.outputs.version }}.zip" | tail -1
+
+      - name: Publish the release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          # Release notes: this version's section of the readme.txt changelog.
+          awk -v v="$v" '$0=="= "v" =" {f=1; next} /^= .* =$/ {f=0} f' readme.txt > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "LC Event Calendar $v" > "$RUNNER_TEMP/notes.md"
+          gh release create "$v" "$RUNNER_TEMP/lc-event-calendar-$v.zip" \
+            --target "$GITHUB_SHA" --title "$v" --notes-file "$RUNNER_TEMP/notes.md"

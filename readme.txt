@@ -4,7 +4,7 @@ Tags: events, workshops, calendar, fullcalendar
 Requires at least: 6.0
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 2.3.7
+Stable tag: 2.3.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
-= 2.3.7 =
+= 2.3.8 =
 * New: Settings > Integrations tab (for sites moving off an older snippets-based build, generic for any site). Elementor date ordering by Query ID, "Upcoming" taxonomy auto-tagging (off by default; own taxonomy or an existing one), and a per-event-type calendar link override. See README.md "Site integrations".
 * New: "Individual pages" switch per event type (LC Calendar > Event Types). Switched off, every address under that type's slug (each post's page, anything after it, and the archive) redirects to a chosen address, the type drops out of site search and sitemaps, and calendar entries link straight there.
 * New: "Show times" checkbox on each post's Schedule tab. Unticked, that post's dates show without times in the date shortcodes and the calendar's hover tooltip.
@@ -57,6 +57,9 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 * With individual pages switched off, a type's listing (archive) page moves automatically to the plural address (e.g. /workshops/), stays reachable, shows every post, and is where everything else redirects.
 * New developer filters: lc_event_calendar_order_query_ids, lc_event_calendar_event_status, lc_event_calendar_event_url.
 * Settings page: saving a tab can now reopen that same tab (used by Integrations).
+* Releases are now published automatically: pushing a new version number to main builds the zip and creates the GitHub Release (.github/workflows/release.yml), so sites with auto-updates switched on pick it up by themselves.
+
+= 2.3.7 =
 * Fix: corrected a bug in 2.3.6's Elementor Theme Builder integration - the new condition class was missing PHP return type declarations Elementor's own base class requires, which could fail silently (nothing visible on-screen, only in the PHP error log) and stop event types being registered at all. Registration is also now wrapped so a problem here can never affect anything else in wp-admin.
 
 = 2.3.6 =

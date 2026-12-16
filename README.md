@@ -145,6 +145,9 @@ Version 2.2.0 is a bigger change: the plugin no longer ships two fixed post type
 
 ## Auto-updates
 
+**Releasing a new version (since 2.3.8):** change the version number in `lc-event-calendar.php` (both the `Version:` header and `LC_EVENT_CALENDAR_VERSION`, which must match), add a `= x.y.z =` section to the `readme.txt` changelog, and push to `main`. The GitHub Action in `.github/workflows/release.yml` then builds `lc-event-calendar-x.y.z.zip` and publishes it as a Release tagged `x.y.z` (no "v"), with that changelog section as the notes. Pushing without changing the version publishes nothing, and a version that's already released is skipped. Sites see the update within about 12 hours (or straight away via Settings > Updates > Check for updates now), and install it by themselves if **Enable auto-updates** is switched on for LC Event Calendar on the Plugins page. Version numbers must always go up, or sites won't see the update.
+
+
 This plugin isn't on WordPress.org, so without any extra setup, updating it on a live site means deactivating, deleting and re-uploading a new zip every time, and losing update notices entirely. `includes/class-updater.php` fixes that using WordPress's own "Update URI" plugin header (built into core since WP 5.8), pointed at a GitHub repo's Releases. No bundled third-party library, and nothing calls out to anywhere except GitHub's API.
 
 Once it's set up, a site with this plugin installed shows a normal "Update available" notice on the Plugins page, with a one-click update, exactly like a WordPress.org plugin. You can also check **LC Calendar > Settings > Updates** at any time to see what's on GitHub and download it directly - see below.
