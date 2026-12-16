@@ -179,6 +179,10 @@ class LC_Event_Calendar_Shortcodes {
 				// another day. 'start' / 'end': just that one date and time,
 				// so start and end can be placed and styled separately.
 				'show'    => 'both',
+				// 'lines': time on its own line under the date. 'inline':
+				// "date, time" on one line. Blank: Calendar Customizer >
+				// Date & Time > "Date and time layout".
+				'layout'  => '',
 			),
 			$atts
 		);
@@ -203,8 +207,16 @@ class LC_Event_Calendar_Shortcodes {
 
 		list( $date_label, $time_label ) = self::session_labels( $sessions[0]['start'], $sessions[0]['end'], $show );
 
-		$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
-		$class     = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
+		$layout = in_array( $atts['layout'], array( 'lines', 'inline' ), true ) ? $atts['layout'] : ( LC_Event_Calendar_Customizer::get_settings()['date_time_layout'] ?? 'lines' );
+
+		if ( 'inline' === $layout && self::shows_time( $post_id ) && '' !== $time_label ) {
+			$date_label .= ', ' . $time_label;
+			$time_html   = '';
+		} else {
+			$time_html = self::shows_time( $post_id ) ? '<span class="lc-time-line">' . esc_html( $time_label ) . '</span>' : '';
+		}
+
+		$class = 'both' === $show ? 'lc-next-date-block' : 'lc-next-date-block lc-next-date-block--' . $show;
 
 		// <span>, not <div>: see schedule_rule().
 		return '<span class="' . esc_attr( $class ) . '"><span class="lc-day-line">' . esc_html( $date_label ) . '</span>' . $time_html . '</span>';

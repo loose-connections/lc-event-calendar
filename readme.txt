@@ -49,6 +49,9 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
+= Unreleased =
+* New: Calendar Customizer > Date & Time > "Date and time layout": the time under the date (default) or both on one line, e.g. "Thursday, 5 August 2027, 9:00AM". [lc_next_date layout="inline"] or layout="lines" overrides it for one shortcode.
+
 = 2.3.12 =
 * Settings > Updates: "Download Latest Version" is replaced by "Update now", which installs the newer release inside WordPress with no download (WordPress core's own Plugin_Upgrader, as when replacing a plugin by upload). The plugin stays active. Greyed out when already up to date.
 * Settings > Updates: the version verdicts use a comma instead of a long dash.

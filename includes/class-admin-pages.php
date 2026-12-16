@@ -186,6 +186,7 @@ class LC_Event_Calendar_Admin_Pages {
 				'excerpt_lines'      => wp_unslash( $_POST['excerpt_lines'] ?? 3 ),
 				'font_size'          => wp_unslash( $_POST['font_size'] ?? 'medium' ),
 				'shortcode_style'    => wp_unslash( $_POST['shortcode_style'] ?? 'plugin' ),
+				'date_time_layout'   => wp_unslash( $_POST['date_time_layout'] ?? 'lines' ),
 				'date_style'         => wp_unslash( $_POST['date_style'] ?? 'd_month_y' ),
 				'time_style'         => wp_unslash( $_POST['time_style'] ?? '12h' ),
 			)
@@ -771,6 +772,15 @@ class LC_Event_Calendar_Admin_Pages {
 								<?php foreach ( LC_Event_Calendar_Customizer::TIME_STYLES as $style_key => $php_format ) : ?>
 									<label><input type="radio" name="time_style" value="<?php echo esc_attr( $style_key ); ?>" <?php checked( $settings['time_style'], $style_key ); ?> /> <?php echo esc_html( date_i18n( $php_format, $example_ts ) ); ?> <code style="color:#787c82;">(<?php echo esc_html( $php_format ); ?>)</code></label><br />
 								<?php endforeach; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Date and time layout', 'lc-event-calendar' ); ?></th>
+							<td>
+								<?php $layout_example = date_i18n( LC_Event_Calendar_Customizer::date_format(), $example_ts ); ?>
+								<label><input type="radio" name="date_time_layout" value="lines" <?php checked( $settings['date_time_layout'] ?? 'lines', 'lines' ); ?> /> <?php esc_html_e( 'Separate lines: the time underneath the date', 'lc-event-calendar' ); ?></label><br />
+								<label><input type="radio" name="date_time_layout" value="inline" <?php checked( $settings['date_time_layout'] ?? 'lines', 'inline' ); ?> /> <?php echo esc_html( sprintf( /* translators: %s: example date and time */ __( 'One line, e.g. "%s"', 'lc-event-calendar' ), $layout_example . ', ' . date_i18n( LC_Event_Calendar_Customizer::time_format(), $example_ts ) ) ); ?></label>
+								<p class="description"><?php esc_html_e( 'For [lc_next_date]. One shortcode can override it with layout="lines" or layout="inline".', 'lc-event-calendar' ); ?></p>
 							</td>
 						</tr>
 						<tr>

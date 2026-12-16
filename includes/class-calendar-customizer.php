@@ -56,6 +56,7 @@ class LC_Event_Calendar_Customizer {
 			'excerpt_lines'   => 3,
 			'font_size'       => 'medium',
 			'shortcode_style' => 'plugin', // 'plugin' | 'inherit', see LC_Event_Calendar_Shortcodes::enqueue_assets()
+			'date_time_layout' => 'lines', // 'lines' | 'inline', see LC_Event_Calendar_Shortcodes::next_date()
 			'date_style'      => 'd_month_y',
 			'time_style'      => '12h',
 		);
@@ -94,6 +95,9 @@ class LC_Event_Calendar_Customizer {
 
 		$lines                     = isset( $data['excerpt_lines'] ) ? (int) $data['excerpt_lines'] : $defaults['excerpt_lines'];
 		$settings['excerpt_lines'] = max( 1, min( 10, $lines ) );
+
+		$layout                       = sanitize_key( $data['date_time_layout'] ?? $defaults['date_time_layout'] );
+		$settings['date_time_layout'] = in_array( $layout, array( 'lines', 'inline' ), true ) ? $layout : $defaults['date_time_layout'];
 
 		$shortcode_style             = sanitize_key( $data['shortcode_style'] ?? $defaults['shortcode_style'] );
 		$settings['shortcode_style'] = in_array( $shortcode_style, array( 'plugin', 'inherit' ), true ) ? $shortcode_style : $defaults['shortcode_style'];
