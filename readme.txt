@@ -49,6 +49,10 @@ Removes the ACF Pro dependency. Single-value fields carry over automatically; wo
 
 == Changelog ==
 
+= Unreleased =
+* Settings > Updates: "Download Latest Version" is replaced by "Update now", which installs the newer release inside WordPress with no download (WordPress core's own Plugin_Upgrader, as when replacing a plugin by upload). The plugin stays active. Greyed out when already up to date.
+* Settings > Updates: the version verdicts use a comma instead of a long dash.
+
 = 2.3.11 =
 * One short description field for every post: lc_event_short_description, for one-time and recurring posts alike (recurring posts used lc_workshop_short_description). Existing descriptions are copied across automatically the first time wp-admin loads after updating, so Elementor's Post Custom Field tag can always use lc_event_short_description.
 

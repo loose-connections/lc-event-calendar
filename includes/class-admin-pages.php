@@ -1032,14 +1032,22 @@ class LC_Event_Calendar_Admin_Pages {
 				<th scope="row"><?php esc_html_e( 'Latest version on GitHub', 'lc-event-calendar' ); ?></th>
 				<td>
 					<?php if ( $release_info['found'] ) : ?>
-						<a href="<?php echo esc_url( $release_info['html_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $release_info['version'] ); ?></a>
-						<?php if ( version_compare( $release_info['version'], LC_EVENT_CALENDAR_VERSION, '>' ) ) : ?>
-							<strong style="color:#b32d2e;"> &#8212; <?php esc_html_e( 'newer than what\'s installed', 'lc-event-calendar' ); ?></strong>
-						<?php elseif ( version_compare( $release_info['version'], LC_EVENT_CALENDAR_VERSION, '<' ) ) : ?>
-							<strong style="color:#996800;"> &#8212; <?php esc_html_e( 'older than what\'s installed (this site is ahead of GitHub)', 'lc-event-calendar' ); ?></strong>
-						<?php else : ?>
-							<strong style="color:#1a7d33;"> &#8212; <?php esc_html_e( 'you\'re up to date', 'lc-event-calendar' ); ?></strong>
-						<?php endif; ?>
+						<?php
+						if ( version_compare( $release_info['version'], LC_EVENT_CALENDAR_VERSION, '>' ) ) {
+							$verdict = array( '#b32d2e', __( 'newer than what\'s installed', 'lc-event-calendar' ) );
+						} elseif ( version_compare( $release_info['version'], LC_EVENT_CALENDAR_VERSION, '<' ) ) {
+							$verdict = array( '#996800', __( 'older than what\'s installed (this site is ahead of GitHub)', 'lc-event-calendar' ) );
+						} else {
+							$verdict = array( '#1a7d33', __( 'you\'re up to date', 'lc-event-calendar' ) );
+						}
+						printf(
+							'<a href="%1$s" target="_blank" rel="noopener">%2$s</a>, <strong style="color:%3$s;">%4$s</strong>',
+							esc_url( $release_info['html_url'] ),
+							esc_html( $release_info['version'] ),
+							esc_attr( $verdict[0] ),
+							esc_html( $verdict[1] )
+						);
+						?>
 					<?php else : ?>
 						<?php esc_html_e( 'Not available.', 'lc-event-calendar' ); ?>
 					<?php endif; ?>
@@ -1086,10 +1094,16 @@ class LC_Event_Calendar_Admin_Pages {
 		<?php endif; ?>
 
 		<p>
-			<?php if ( $download_url ) : ?>
-				<a href="<?php echo esc_url( $download_url ); ?>" class="button button-primary"><?php esc_html_e( 'Download Latest Version', 'lc-event-calendar' ); ?></a>
+			<?php
+			// "Update now" installs the newer release inside WordPress (see
+			// LC_Event_Calendar_Updater::maybe_handle_install_update()); it's
+			// greyed out when there's nothing newer to install.
+			$can_install = $release_info['found'] && $download_url && version_compare( $release_info['version'], LC_EVENT_CALENDAR_VERSION, '>' ) && current_user_can( 'update_plugins' );
+			?>
+			<?php if ( $can_install ) : ?>
+				<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( LC_Event_Calendar_Updater::INSTALL_ACTION, '1', admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ), LC_Event_Calendar_Updater::INSTALL_ACTION ) ); ?>" class="button button-primary" onclick="this.textContent='<?php echo esc_js( __( 'Updating...', 'lc-event-calendar' ) ); ?>';this.style.pointerEvents='none';"><?php echo esc_html( sprintf( /* translators: %s: version number */ __( 'Update now to %s', 'lc-event-calendar' ), $release_info['version'] ) ); ?></a>
 			<?php else : ?>
-				<button type="button" class="button button-primary" disabled="disabled"><?php esc_html_e( 'Download Latest Version', 'lc-event-calendar' ); ?></button>
+				<button type="button" class="button button-primary" disabled="disabled"><?php esc_html_e( 'Update now', 'lc-event-calendar' ); ?></button>
 			<?php endif; ?>
 			<a href="<?php echo esc_url( $check_url ); ?>" class="button"><?php esc_html_e( 'Check for updates now', 'lc-event-calendar' ); ?></a>
 		</p>

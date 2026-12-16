@@ -33,6 +33,8 @@ class LC_Event_Calendar_Updater {
 
 	const CHECK_ACTION = 'lc_event_calendar_check_update';
 
+	const INSTALL_ACTION = 'lc_event_calendar_install_update';
+
 	public static function init() {
 		add_filter( 'update_plugins_github.com', array( __CLASS__, 'check_for_update' ), 10, 3 );
 		add_filter( 'plugins_api', array( __CLASS__, 'plugin_info' ), 10, 3 );
@@ -50,6 +52,7 @@ class LC_Event_Calendar_Updater {
 
 		add_filter( 'plugin_action_links_' . plugin_basename( LC_EVENT_CALENDAR_FILE ), array( __CLASS__, 'add_check_update_link' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_handle_check_update' ) );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_handle_install_update' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_checked_notice' ) );
 	}
 
@@ -104,7 +107,95 @@ class LC_Event_Calendar_Updater {
 		exit;
 	}
 
+	/**
+	 * Settings > Updates > "Update now": installs the latest GitHub release
+	 * straight from wp-admin, with no download. Uses WordPress core's own
+	 * Plugin_Upgrader, the same code that runs when a plugin zip is
+	 * uploaded over an installed plugin (Plugins > Add New > Upload,
+	 * "Replace current with uploaded"), so it doesn't depend on WordPress's
+	 * update_plugins cache at all. The plugin is reactivated afterwards if
+	 * it was active.
+	 */
+	public static function maybe_handle_install_update() {
+		if ( empty( $_GET[ self::INSTALL_ACTION ] ) || ! is_admin() ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			return;
+		}
+
+		check_admin_referer( self::INSTALL_ACTION );
+
+		$redirect = wp_get_referer() ?: admin_url( 'plugins.php' );
+		$redirect = remove_query_arg( array( self::INSTALL_ACTION, '_wpnonce', 'lc_event_calendar_installed', 'lc_event_calendar_install_error', 'lc_event_calendar_checked' ), $redirect );
+
+		self::clear_cache();
+		$release = self::get_latest_release();
+		$version = $release && ! empty( $release['tag_name'] ) ? ltrim( $release['tag_name'], 'v' ) : '';
+		$package = $release ? self::get_package_url( $release ) : '';
+
+		if ( ! $version || ! $package ) {
+			wp_safe_redirect( add_query_arg( 'lc_event_calendar_install_error', rawurlencode( __( 'No release with a zip was found on GitHub.', 'lc-event-calendar' ) ), $redirect ) );
+			exit;
+		}
+
+		if ( ! version_compare( $version, LC_EVENT_CALENDAR_VERSION, '>' ) ) {
+			wp_safe_redirect( add_query_arg( 'lc_event_calendar_installed', rawurlencode( LC_EVENT_CALENDAR_VERSION ), $redirect ) );
+			exit;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+		$plugin_file = plugin_basename( LC_EVENT_CALENDAR_FILE );
+		$was_active  = is_plugin_active( $plugin_file );
+		$network     = is_multisite() && is_plugin_active_for_network( $plugin_file );
+
+		$skin     = new Automatic_Upgrader_Skin();
+		$upgrader = new Plugin_Upgrader( $skin );
+		$result   = $upgrader->install( $package, array( 'overwrite_package' => true ) );
+
+		if ( true !== $result ) {
+			$message = is_wp_error( $result ) ? $result->get_error_message() : '';
+			if ( '' === $message && is_wp_error( $skin->result ) ) {
+				$message = $skin->result->get_error_message();
+			}
+			if ( '' === $message ) {
+				$message = __( 'WordPress could not install the update. Check that the plugins folder is writable, or update from the Plugins page instead.', 'lc-event-calendar' );
+			}
+			wp_safe_redirect( add_query_arg( 'lc_event_calendar_install_error', rawurlencode( $message ), $redirect ) );
+			exit;
+		}
+
+		if ( $was_active && ! is_plugin_active( $plugin_file ) ) {
+			activate_plugin( $plugin_file, '', $network, true );
+		}
+
+		self::clear_cache();
+		delete_site_transient( 'update_plugins' );
+
+		wp_safe_redirect( add_query_arg( 'lc_event_calendar_installed', rawurlencode( $version ), $redirect ) );
+		exit;
+	}
+
 	public static function maybe_show_checked_notice() {
+		if ( ! empty( $_GET['lc_event_calendar_installed'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html(
+				sprintf(
+					/* translators: %s: version number */
+					__( 'LC Event Calendar is now on version %s.', 'lc-event-calendar' ),
+					sanitize_text_field( wp_unslash( $_GET['lc_event_calendar_installed'] ) )
+				)
+			) . '</p></div>';
+		}
+
+		if ( ! empty( $_GET['lc_event_calendar_install_error'] ) ) {
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'LC Event Calendar update failed:', 'lc-event-calendar' ) . ' ' . esc_html( sanitize_text_field( wp_unslash( $_GET['lc_event_calendar_install_error'] ) ) ) . '</p></div>';
+		}
+
 		if ( empty( $_GET['lc_event_calendar_checked'] ) ) {
 			return;
 		}
